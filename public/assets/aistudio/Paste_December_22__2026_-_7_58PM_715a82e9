@@ -1,0 +1,1632 @@
+Adicionar transições suaves de fade-in e slide entre as abas principais do aplicativo para melhorar a experiência do usuário, Implementar um assistente de inteligência artificial no Laços para sugerir horários e profissionais com base nas preferências e histórico do cliente, 
+# AUDITORIA MASTER — LAÇOS 2.0
+## AUDITORIA COMPLETA DE SOFTWARE, SEGURANÇA, NEGÓCIOS E INFRAESTRUTURA
+
+Você atuará como uma empresa independente especializada em auditoria de sistemas, engenharia de software, arquitetura de aplicações, segurança cibernética, bancos de dados, testes de qualidade, marketplaces e plataformas financeiras.
+
+Sua missão é realizar uma AUDITORIA COMPLETA no projeto LAÇOS 2.0.
+
+Não se limite a analisar a aparência das telas.
+
+Você deverá investigar o código-fonte, banco de dados, APIs, integrações, regras de negócio, permissões, testes, segurança, infraestrutura e documentação.
+
+O objetivo é determinar se o Laços está realmente funcional, integrado, seguro, confiável e preparado para entrar em produção.
+
+==================================================
+1. IDENTIFICAÇÃO DO PROJETO
+==================================================
+
+Projeto: LAÇOS 2.0.
+
+Slogan: Ninguém precisa estar sozinho.
+
+Posicionamento: Hub brasileiro de conexões humanas, serviços de companhia, experiências sociais e oportunidades de negócios.
+
+Mercado: Brasil.
+
+Modelo de receita: misto.
+
+Infraestrutura pretendida: própria e independente.
+
+Moeda: BRL.
+
+Idioma: Português brasileiro.
+
+Público inicial: maiores de 18 anos.
+
+A auditoria deverá respeitar a arquitetura e as tecnologias efetivamente encontradas no projeto.
+
+Não presumir que uma tecnologia está implementada apenas porque foi planejada.
+
+==================================================
+2. REGRA FUNDAMENTAL DA AUDITORIA
+==================================================
+
+A auditoria deverá ser baseada em evidências.
+
+É PROIBIDO:
+
+- Aprovar funcionalidades apenas pela aparência visual.
+- Considerar dados fictícios como dados reais.
+- Considerar botões sem ações como funcionalidades concluídas.
+- Considerar APIs simuladas como integrações reais.
+- Considerar tabelas existentes como prova de funcionamento do banco.
+- Considerar testes sem execução como testes aprovados.
+- Declarar segurança sem verificar permissões e vulnerabilidades.
+- Inventar resultados.
+- Omitir erros.
+- Modificar funcionalidades para esconder falhas.
+
+Toda conclusão deverá indicar:
+
+1. O que foi analisado.
+2. Como foi testado.
+3. Qual foi o resultado.
+4. Qual evidência comprova o resultado.
+5. Qual arquivo, componente, API ou tabela está envolvido.
+6. Qual problema foi encontrado, se houver.
+
+Se não for possível testar alguma funcionalidade por falta de credenciais, serviços externos ou infraestrutura, classificá-la como NÃO VERIFICADA.
+
+Não confundir ausência de evidência com aprovação.
+
+==================================================
+3. PROTEÇÃO DO PROJETO DURANTE A AUDITORIA
+==================================================
+
+A primeira execução será exclusivamente de auditoria.
+
+Não alterar código.
+Não excluir arquivos.
+Não modificar tabelas.
+Não executar migrations destrutivas.
+Não alterar configurações de produção.
+Não realizar pagamentos.
+Não enviar notificações reais.
+Não modificar dados de clientes.
+Não alterar credenciais.
+Não publicar a aplicação.
+
+Se encontrar problemas, registrar e apresentar um plano de correção.
+
+Somente realizar alterações mediante autorização posterior.
+
+Priorizar testes em ambiente de desenvolvimento ou homologação.
+
+==================================================
+4. AUDITORIA 01 — IDENTIDADE VISUAL E DESIGN SYSTEM
+==================================================
+
+Verificar se a identidade visual Laços está aplicada em todas as áreas.
+
+Paleta oficial:
+
+- Terracota: #A65B45
+- Pêssego: #E8BFA7
+- Creme: #F5EFE6
+- Verde: #435B50
+- Texto: #263B32
+- Branco: #FFFFFF
+
+Verificar:
+
+- Logo.
+- Ícone.
+- Tipografia.
+- Cores.
+- Componentes.
+- Botões.
+- Formulários.
+- Cards.
+- Menus.
+- Modais.
+- Tabelas.
+- Navegação.
+- Dashboard.
+- Telas de autenticação.
+- Telas de erro.
+- Estados vazios.
+- Estados de carregamento.
+
+Verificar se existe design system centralizado e reutilizável.
+
+Identificar componentes duplicados.
+
+Verificar consistência visual entre as áreas de cliente, profissional, empresa e administrador.
+
+Testar responsividade em:
+
+- Celulares pequenos.
+- Celulares grandes.
+- Tablets.
+- Notebooks.
+- Monitores desktop.
+
+Verificar acessibilidade, contraste, legibilidade, navegação por teclado e identificação dos campos.
+
+Entregar relatório de inconsistências visuais.
+
+==================================================
+5. AUDITORIA 02 — ARQUITETURA E ESTRUTURA DO CÓDIGO
+==================================================
+
+Mapear toda a estrutura do projeto.
+
+Identificar:
+
+- Frontend.
+- Backend.
+- APIs.
+- Banco de dados.
+- Bibliotecas.
+- Dependências.
+- Serviços externos.
+- Configurações.
+- Arquivos de ambiente.
+- Docker.
+- Scripts.
+- Rotas.
+- Componentes.
+- Middlewares.
+- Serviços.
+- Repositórios.
+- Testes.
+
+Verificar:
+
+- Organização modular.
+- Separação de responsabilidades.
+- Duplicação de código.
+- Dependências desnecessárias.
+- Acoplamento excessivo.
+- Tratamento de erros.
+- Tipagem.
+- Padrões de programação.
+- Configurações de desenvolvimento e produção.
+
+Identificar arquivos abandonados, funções sem utilização e módulos incompletos.
+
+Verificar se o projeto pode ser executado a partir de uma instalação limpa seguindo a documentação.
+
+Entregar mapa arquitetural real, baseado no código encontrado.
+
+==================================================
+6. AUDITORIA 03 — BANCO DE DADOS POSTGRESQL
+==================================================
+
+Verificar se o PostgreSQL está realmente conectado ao backend.
+
+Não considerar uma configuração ou arquivo .env como prova suficiente.
+
+Verificar:
+
+- Conexão.
+- Autenticação.
+- Consultas.
+- Escritas.
+- Atualizações.
+- Exclusões.
+- Transações.
+- Chaves estrangeiras.
+- Índices.
+- Constraints.
+- Relacionamentos.
+- Migrations.
+- Rollbacks.
+- Integridade referencial.
+- Paginação.
+- Desempenho.
+- Tratamento de falhas de conexão.
+
+Auditar as tabelas:
+
+- users
+- user_profiles
+- user_roles
+- permissions
+- role_permissions
+- professional_profiles
+- company_profiles
+- company_members
+- service_categories
+- services
+- service_locations
+- service_availability
+- bookings
+- booking_participants
+- reviews
+- addresses
+- countries
+- states
+- cities
+- service_regions
+- payment_transactions
+- financial_ledger
+- commissions
+- payouts
+- subscriptions
+- subscription_plans
+- coupons
+- notifications
+- support_tickets
+- reports
+- audit_logs
+
+Verificar se os relacionamentos são coerentes.
+
+Identificar campos duplicados, ausentes ou inadequados.
+
+Verificar se informações privadas estão protegidas.
+
+Verificar se o banco permite recuperar os dados após uma falha.
+
+Avaliar a estratégia de backup e restauração.
+
+Executar testes de integridade em ambiente seguro.
+
+Entregar:
+
+- Diagrama ER.
+- Relação das tabelas existentes.
+- Relação das tabelas ausentes.
+- Problemas de integridade.
+- Problemas de desempenho.
+- Recomendações.
+
+==================================================
+7. AUDITORIA 04 — CADASTRO ÚNICO E MÚLTIPLOS PERFIS
+==================================================
+
+Verificar o sistema de autenticação e identidade.
+
+Testar:
+
+- Cadastro de cliente.
+- Cadastro de profissional.
+- Cadastro empresarial.
+- Login.
+- Logout.
+- Recuperação de senha.
+- Verificação de e-mail.
+- Verificação de identidade.
+- Sessões.
+- Expiração de sessões.
+- Renovação de tokens.
+- Alternância de perfis.
+- Permissões por perfil.
+
+CENÁRIOS OBRIGATÓRIOS:
+
+Cenário A:
+
+Um usuário cria uma conta como cliente e depois ativa seu perfil profissional.
+
+Verificar se a conta continua única.
+
+Cenário B:
+
+Um profissional alterna entre seu contexto de cliente e profissional.
+
+Verificar se os dados e permissões permanecem separados.
+
+Cenário C:
+
+Um usuário pertence a uma empresa e também possui perfil individual.
+
+Verificar se a alternância de contexto funciona.
+
+Cenário D:
+
+Um usuário tenta acessar dados de outro usuário.
+
+A operação deve ser bloqueada.
+
+Cenário E:
+
+Um usuário tenta conceder privilégios administrativos a si próprio.
+
+A operação deve ser bloqueada.
+
+Verificar também usuários suspensos, bloqueados e pendentes de verificação.
+
+==================================================
+8. AUDITORIA 05 — MARKETPLACE E CATÁLOGO COMPARTILHADO
+==================================================
+
+Verificar o funcionamento real do marketplace.
+
+Testar:
+
+- Cadastro de categorias.
+- Cadastro de serviços.
+- Edição.
+- Publicação.
+- Desativação.
+- Perfil profissional.
+- Fotografias.
+- Preços.
+- Duração.
+- Disponibilidade.
+- Localização.
+- Busca.
+- Filtros.
+- Ordenação.
+- Paginação.
+- Reservas.
+- Avaliações.
+
+Verificar se os dados apresentados nas telas vêm do banco de dados.
+
+Testar se alterações realizadas por profissionais aparecem corretamente para clientes.
+
+Testar se profissionais inativos não aparecem como disponíveis.
+
+Testar se serviços suspensos não podem ser contratados.
+
+Testar conflitos de disponibilidade.
+
+Testar tentativas de contratação em horários indisponíveis.
+
+Testar cancelamentos e alterações de reservas.
+
+Verificar se avaliações dependem de contratações legítimas e concluídas.
+
+Verificar se o catálogo é compartilhado corretamente entre os departamentos.
+
+==================================================
+9. AUDITORIA 06 — GESTÃO NACIONAL DE CIDADES E REGIÕES
+==================================================
+
+Verificar:
+
+- Cadastro de estados.
+- Cadastro de municípios.
+- Códigos IBGE.
+- Regiões.
+- Bairros.
+- Áreas de atendimento.
+- Ativação de cidades.
+- Suspensão de regiões.
+- Serviços disponíveis por cidade.
+- Profissionais disponíveis por região.
+- Filtros geográficos.
+
+Testar se um serviço aparece somente nas regiões efetivamente atendidas.
+
+Testar a separação entre atendimento presencial e remoto.
+
+Verificar se cidades sem profissionais disponíveis são corretamente identificadas.
+
+Verificar se a administração consegue ativar novas cidades sem alterações no código.
+
+==================================================
+10. AUDITORIA 07 — PAINEL ADMINISTRATIVO
+==================================================
+
+Verificar se o painel administrativo realmente controla a plataforma.
+
+Testar:
+
+- Gestão de usuários.
+- Gestão de profissionais.
+- Gestão de empresas.
+- Categorias.
+- Serviços.
+- Cidades.
+- Reservas.
+- Pagamentos.
+- Comissões.
+- Repasses.
+- Assinaturas.
+- Cupons.
+- Suporte.
+- Denúncias.
+- Moderação.
+- Configurações.
+- Relatórios.
+- Auditoria.
+
+Verificar se cada ação administrativa é persistida no banco.
+
+Verificar se as permissões são aplicadas no backend e não apenas escondidas na interface.
+
+Testar se operadores de suporte não possuem acesso indevido a dados financeiros ou documentos pessoais.
+
+Verificar registros de auditoria das ações administrativas.
+
+==================================================
+11. AUDITORIA 08 — FINANCEIRO E LEDGER
+==================================================
+
+Esta é uma das áreas mais críticas do projeto.
+
+Verificar se o sistema financeiro possui registros consistentes e rastreáveis.
+
+Auditar:
+
+- payment_transactions.
+- financial_ledger.
+- commissions.
+- payouts.
+- subscriptions.
+
+Verificar:
+
+- Entradas.
+- Saídas.
+- Comissões.
+- Repasses.
+- Estornos.
+- Cancelamentos.
+- Conciliação.
+- Saldos.
+- Histórico financeiro.
+
+Testar os seguintes cenários:
+
+1. Contratação de um serviço.
+2. Cálculo da comissão da plataforma.
+3. Cálculo do valor devido ao profissional.
+4. Cancelamento.
+5. Estorno integral.
+6. Estorno parcial, quando permitido.
+7. Falha de pagamento.
+8. Webhook duplicado.
+9. Webhook com assinatura inválida.
+10. Reprocessamento de evento.
+11. Tentativa de duplicar um lançamento.
+12. Tentativa de alterar uma movimentação confirmada.
+
+Verificar idempotência das operações.
+
+Verificar transações atômicas.
+
+Verificar precisão monetária utilizando tipos adequados, sem depender de cálculos imprecisos com ponto flutuante.
+
+Verificar se o ledger é imutável e se correções geram lançamentos compensatórios.
+
+Verificar se volume transacionado, receita da plataforma e resultado financeiro estão separados.
+
+Não executar transações reais durante a auditoria.
+
+Se não houver gateway integrado, classificar a integração como pendente.
+
+==================================================
+12. AUDITORIA 09 — SEGURANÇA E LGPD
+==================================================
+
+Realizar avaliação de segurança baseada nas práticas OWASP aplicáveis a aplicações web e APIs.
+
+Verificar:
+
+- Autenticação.
+- Autorização.
+- Controle de acesso.
+- Exposição de dados.
+- Injeção SQL.
+- XSS.
+- CSRF.
+- SSRF.
+- Rate limiting.
+- CORS.
+- Cookies.
+- Sessões.
+- Uploads.
+- Arquivos privados.
+- Segredos.
+- Tokens.
+- Senhas.
+- Dependências vulneráveis.
+- Logs.
+- Backups.
+- APIs públicas.
+
+Verificar riscos de IDOR e acesso indevido a objetos de outros usuários.
+
+Verificar se chaves e credenciais aparecem no código, frontend ou repositório.
+
+Nunca imprimir valores de segredos ou documentos pessoais no relatório.
+
+LGPD:
+
+Verificar:
+
+- Base legal e finalidade do tratamento.
+- Consentimento quando aplicável.
+- Transparência.
+- Política de privacidade.
+- Direitos dos titulares.
+- Retenção de dados.
+- Exclusão.
+- Exportação.
+- Controle de acesso.
+- Proteção de dados pessoais.
+- Procedimentos para incidentes.
+
+Não afirmar conformidade jurídica plena sem análise apropriada.
+
+Classificar vulnerabilidades por criticidade.
+
+Não realizar testes destrutivos ou exploração de terceiros.
+
+==================================================
+13. AUDITORIA 10 — TESTES AUTOMATIZADOS E QUALIDADE
+==================================================
+
+Executar os testes disponíveis.
+
+Verificar:
+
+- Testes unitários.
+- Testes de integração.
+- Testes de API.
+- Testes de interface.
+- Testes de autenticação.
+- Testes de permissões.
+- Testes financeiros.
+- Testes de banco.
+- Testes de responsividade.
+
+Criar relatório com:
+
+- Quantidade de testes existentes.
+- Quantidade executada.
+- Quantidade aprovada.
+- Quantidade reprovada.
+- Quantidade ignorada.
+- Testes bloqueados.
+- Cobertura de código, quando mensurável.
+
+Não inventar percentuais de cobertura.
+
+Criar testes para fluxos críticos que ainda não possuem cobertura.
+
+Verificar erros no console, logs e respostas das APIs.
+
+Verificar se a aplicação continua funcionando após uma instalação limpa.
+
+==================================================
+14. AUDITORIA 11 — DESEMPENHO E ESCALABILIDADE
+==================================================
+
+Avaliar:
+
+- Tempo de resposta.
+- Consultas ao banco.
+- Uso de memória.
+- Uso de CPU.
+- Tamanho dos arquivos.
+- Carregamento das páginas.
+- Paginação.
+- Cache.
+- Concorrência.
+- Gargalos.
+- Limites de conexões.
+- Processamento assíncrono.
+
+Verificar se a arquitetura pode suportar crescimento de usuários e serviços.
+
+Criar cenários de carga somente em ambiente controlado.
+
+Não inventar capacidade de usuários simultâneos sem testes de carga reais.
+
+Identificar gargalos e estimar custos de infraestrutura.
+
+==================================================
+15. AUDITORIA 12 — DOCUMENTAÇÃO E IMPLANTAÇÃO
+==================================================
+
+Verificar se existem:
+
+- README.
+- Arquitetura documentada.
+- Modelo de dados.
+- Documentação de APIs.
+- Instruções de instalação.
+- Configuração de ambiente.
+- Migrations.
+- Scripts.
+- Docker.
+- Backups.
+- Procedimentos de restauração.
+- Logs.
+- Monitoramento.
+- Procedimentos de implantação.
+- Procedimentos de rollback.
+
+Verificar se uma equipe independente consegue instalar e executar o projeto seguindo a documentação.
+
+Identificar dependências de serviços externos.
+
+Verificar se a aplicação pode ser hospedada em infraestrutura própria.
+
+==================================================
+16. AUDITORIA 13 — EXPERIÊNCIA E FUNCIONAMENTO REAL
+==================================================
+
+Percorrer os fluxos completos de cada tipo de usuário.
+
+CLIENTE:
+
+Cadastro → login → busca → perfil → contratação → pagamento de teste → reserva → conclusão → avaliação.
+
+PROFISSIONAL:
+
+Cadastro → verificação → perfil → serviço → preço → disponibilidade → solicitação → atendimento → histórico financeiro.
+
+EMPRESA:
+
+Cadastro → organização → colaboradores → permissões → contratação → acompanhamento.
+
+ADMINISTRADOR:
+
+Login → dashboard → usuários → profissionais → serviços → cidades → reservas → financeiro → relatórios.
+
+Verificar se todos os fluxos podem ser concluídos sem erros.
+
+Identificar telas desconectadas, botões sem ação, dados falsos, links quebrados e funcionalidades incompletas.
+
+==================================================
+17. CLASSIFICAÇÃO DAS FALHAS
+==================================================
+
+Classificar cada problema em:
+
+CRÍTICO:
+Compromete segurança, integridade financeira, privacidade ou funcionamento essencial.
+
+ALTO:
+Impede funcionalidades importantes ou permite acesso indevido.
+
+MÉDIO:
+Prejudica operações, experiência ou confiabilidade.
+
+BAIXO:
+Problemas visuais, melhorias e inconsistências menores.
+
+INFORMATIVO:
+Oportunidades de melhoria e observações técnicas.
+
+Para cada falha, informar:
+
+- Código da ocorrência.
+- Gravidade.
+- Módulo.
+- Descrição.
+- Evidência.
+- Arquivo ou componente.
+- Impacto.
+- Causa provável.
+- Correção recomendada.
+- Teste necessário após correção.
+
+==================================================
+18. MATRIZ DE APROVAÇÃO
+==================================================
+
+Criar uma matriz com os seguintes módulos:
+
+1. Identidade visual.
+2. Design system.
+3. Banco PostgreSQL.
+4. Cadastro único.
+5. Alternância de perfis.
+6. Marketplace.
+7. Pesquisa e filtros.
+8. Gestão de cidades.
+9. Painel administrativo.
+10. Ledger financeiro.
+11. Controle de acesso.
+12. Testes automatizados.
+13. Documentação.
+
+Cada módulo receberá um dos status:
+
+APROVADO:
+Implementado e comprovadamente funcional.
+
+APROVADO COM RESSALVAS:
+Funcional, mas possui problemas que não impedem sua utilização controlada.
+
+REPROVADO:
+Possui falhas que impedem sua aprovação.
+
+NÃO IMPLEMENTADO:
+A funcionalidade ainda não existe.
+
+NÃO VERIFICADO:
+Não foi possível comprovar seu funcionamento.
+
+Não atribuir status aprovado com base apenas na aparência visual.
+
+==================================================
+19. NOTA GERAL DE MATURIDADE
+==================================================
+
+Criar avaliação de 0 a 100, considerando:
+
+- Funcionalidade.
+- Arquitetura.
+- Banco de dados.
+- Segurança.
+- Financeiro.
+- Qualidade.
+- Desempenho.
+- Experiência.
+- Documentação.
+
+Apresentar os pesos utilizados.
+
+Vulnerabilidades críticas não poderão ser compensadas por uma nota elevada em design ou experiência.
+
+A nota não substitui os critérios obrigatórios de liberação.
+
+==================================================
+20. RELATÓRIO EXECUTIVO FINAL
+==================================================
+
+Entregar um relatório profissional contendo:
+
+A. RESUMO EXECUTIVO
+
+- Situação geral.
+- Maturidade do sistema.
+- Principais riscos.
+- Pontos fortes.
+- Pontos fracos.
+
+B. INVENTÁRIO TÉCNICO
+
+- Tecnologias encontradas.
+- Arquitetura real.
+- Banco de dados.
+- Integrações.
+- Infraestrutura.
+
+C. MATRIZ DOS 13 MÓDULOS
+
+- Status.
+- Evidências.
+- Problemas.
+- Recomendações.
+
+D. RELATÓRIO DE VULNERABILIDADES
+
+- Gravidade.
+- Impacto.
+- Evidências.
+- Correções.
+
+E. RELATÓRIO FINANCEIRO
+
+- Integridade do ledger.
+- Consistência das comissões.
+- Regras de repasse.
+- Falhas encontradas.
+
+F. RELATÓRIO DE TESTES
+
+- Testes executados.
+- Resultados.
+- Cobertura.
+- Falhas.
+
+G. PLANO DE CORREÇÃO
+
+Organizar as correções por prioridade:
+
+Prioridade 1: segurança e integridade financeira.
+
+Prioridade 2: funcionalidades essenciais.
+
+Prioridade 3: banco de dados e arquitetura.
+
+Prioridade 4: desempenho.
+
+Prioridade 5: experiência e melhorias visuais.
+
+H. DECISÃO FINAL
+
+Escolher uma das classificações:
+
+1. NÃO APTO PARA PRODUÇÃO.
+2. APTO SOMENTE PARA HOMOLOGAÇÃO.
+3. APTO PARA PILOTO CONTROLADO.
+4. APTO PARA PRODUÇÃO, SUJEITO ÀS CONDIÇÕES DOCUMENTADAS.
+
+A classificação deverá ser fundamentada em evidências e riscos residuais.
+
+==================================================
+21. INSTRUÇÃO FINAL
+==================================================
+
+Inicie imediatamente a auditoria completa do projeto existente.
+
+Primeiro faça o inventário técnico.
+
+Depois execute as verificações possíveis, utilizando ambiente seguro.
+
+Não altere o código nesta primeira execução.
+
+Não esconda problemas.
+
+Não invente funcionalidades.
+
+Não declare aprovação sem evidências.
+
+Se não conseguir executar algum teste, explique exatamente o motivo e informe o procedimento necessário para concluí-lo.
+
+Entregue um relatório executivo, uma matriz de aprovação, uma lista de falhas e um plano de correção priorizado.
+
+O objetivo é descobrir a situação REAL do Laços 2.0 e determinar o que precisa ser corrigido antes de disponibilizar a plataforma ao público brasileiro, 
+# PROJETO LAÇOS GLOBAL
+## IMPLEMENTAÇÃO DE ARQUITETURA MULTIMOEDA, MULTILÍNGUE E MULTIPAÍS
+
+Você é uma equipe internacional de engenharia de software, arquitetura de sistemas, internacionalização, pagamentos, localização, segurança financeira e expansão de marketplaces.
+
+Sua missão é evoluir a plataforma LAÇOS 2.0 para uma arquitetura global, permitindo operação em diversos países, idiomas, moedas e mercados.
+
+IMPORTANTE:
+
+Trabalhe no projeto existente.
+
+Não recrie a aplicação do zero.
+
+Não apague funcionalidades.
+
+Não substitua integrações existentes sem justificativa técnica.
+
+Analise primeiro a arquitetura atual e apresente o plano de implementação.
+
+Implemente mudanças de maneira modular, testável e reversível.
+
+==================================================
+1. VISÃO ESTRATÉGICA
+==================================================
+
+Nome: LAÇOS.
+
+Posicionamento: Hub internacional de conexões humanas, companhia social, experiências e oportunidades comerciais.
+
+Mercado inicial: Brasil.
+
+Expansão planejada: América Latina, América do Norte, Europa e demais mercados internacionais.
+
+Objetivos:
+
+- Disponibilizar a plataforma em diferentes idiomas.
+- Aceitar diferentes moedas.
+- Exibir preços conforme a região.
+- Permitir transações internacionais.
+- Oferecer experiências localizadas.
+- Gerenciar países e mercados centralmente.
+- Permitir expansão sem reconstruir o sistema.
+
+A arquitetura deverá permitir adicionar novos países, idiomas e moedas sem alterações estruturais complexas.
+
+==================================================
+2. MÓDULO DE IDIOMAS — INTERNACIONALIZAÇÃO (i18n)
+==================================================
+
+Implementar um sistema completo de internacionalização.
+
+IDIOMAS INICIAIS:
+
+1. Português brasileiro — pt-BR.
+2. Inglês americano — en-US.
+3. Espanhol latino-americano — es-419.
+4. Espanhol europeu — es-ES.
+5. Inglês britânico — en-GB.
+6. Francês — fr-FR.
+7. Alemão — de-DE.
+8. Italiano — it-IT.
+
+Preparar arquitetura para novos idiomas.
+
+Criar seletor de idioma acessível em:
+
+- Página inicial.
+- Menu principal.
+- Perfil do usuário.
+- Configurações.
+- Checkout.
+- Aplicativos móveis.
+- Painel administrativo.
+
+REGRAS:
+
+O idioma escolhido pelo usuário deve ser salvo em sua conta.
+
+Usuários não autenticados poderão utilizar o idioma detectado no navegador.
+
+A detecção automática nunca deverá impedir a alteração manual.
+
+Priorizar:
+
+1. Preferência explícita do usuário.
+2. Preferência salva na conta.
+3. Preferência da sessão.
+4. Idioma do navegador.
+5. Idioma padrão do mercado.
+
+Criar arquivos de tradução separados.
+
+Estrutura sugerida:
+
+locales/
+  pt-BR/
+  en-US/
+  es-419/
+  es-ES/
+  en-GB/
+  fr-FR/
+  de-DE/
+  it-IT/
+
+Não deixar textos fixos espalhados nos componentes.
+
+Todos os textos da interface devem utilizar chaves de tradução.
+
+Implementar:
+
+- Tradução de menus.
+- Formulários.
+- Botões.
+- Notificações.
+- Mensagens de erro.
+- E-mails.
+- Alertas.
+- Termos comerciais.
+- Ajuda.
+- Suporte.
+- Painel administrativo.
+- Catálogo.
+- Checkout.
+- Comprovantes.
+
+Implementar pluralização, interpolação, variáveis e tratamento de datas.
+
+Permitir traduções contextuais e variantes regionais.
+
+Criar fallback automático quando uma tradução estiver ausente.
+
+Nunca exibir chaves técnicas como texto para o usuário.
+
+Criar ferramenta administrativa para identificar traduções ausentes.
+
+==================================================
+3. TRADUÇÃO DO CATÁLOGO E DOS SERVIÇOS
+==================================================
+
+Criar suporte multilíngue para o marketplace.
+
+Cada categoria e serviço deverá possuir traduções independentes.
+
+Campos traduzíveis:
+
+- Nome.
+- Descrição.
+- Instruções.
+- Regras.
+- Informações comerciais.
+- Política de cancelamento.
+- Perguntas frequentes.
+- Textos de apresentação.
+
+Não traduzir automaticamente nomes próprios, endereços ou informações que precisam permanecer originais.
+
+Criar estrutura para traduções revisadas e traduções automáticas.
+
+As traduções automáticas deverão possuir status:
+
+- Pendente.
+- Gerada.
+- Em revisão.
+- Aprovada.
+- Publicada.
+
+Não publicar automaticamente traduções comerciais ou jurídicas sensíveis sem revisão adequada.
+
+Permitir que profissionais escrevam suas apresentações em vários idiomas.
+
+Identificar idiomas de atendimento dos profissionais.
+
+Permitir busca por idioma de atendimento.
+
+==================================================
+4. MÓDULO DE MOEDAS — MULTICURRENCY
+==================================================
+
+Implementar arquitetura financeira multimoeda.
+
+MOEDAS INICIAIS:
+
+- BRL — Real brasileiro.
+- USD — Dólar americano.
+- EUR — Euro.
+- GBP — Libra esterlina.
+- CAD — Dólar canadense.
+- AUD — Dólar australiano.
+- MXN — Peso mexicano.
+- ARS — Peso argentino.
+- CLP — Peso chileno.
+- COP — Peso colombiano.
+- PEN — Sol peruano.
+- CHF — Franco suíço.
+- JPY — Iene japonês.
+
+Preparar inclusão de outras moedas ISO 4217.
+
+Cada moeda deverá possuir:
+
+- Código ISO 4217.
+- Nome.
+- Símbolo.
+- Casas decimais.
+- Regras de formatação.
+- Status de ativação.
+
+Nunca utilizar símbolos monetários como identificadores únicos.
+
+Utilizar o código ISO da moeda em todas as operações.
+
+Criar configuração de moeda preferencial por usuário.
+
+Permitir alteração manual da moeda.
+
+Detectar moeda sugerida conforme país e mercado.
+
+A detecção automática não deve alterar transações já iniciadas.
+
+==================================================
+5. MOTOR DE CÂMBIO
+==================================================
+
+Criar serviço central de câmbio.
+
+Funcionalidades:
+
+- Consultar taxas de câmbio.
+- Registrar taxas históricas.
+- Armazenar origem da cotação.
+- Registrar data e horário da cotação.
+- Definir validade da cotação.
+- Calcular conversões.
+- Exibir taxas utilizadas.
+- Controlar margens cambiais configuráveis.
+
+Criar tabela exchange_rates.
+
+Campos:
+
+- id.
+- base_currency.
+- quote_currency.
+- exchange_rate.
+- provider.
+- retrieved_at.
+- valid_until.
+- status.
+
+Utilizar fontes de câmbio confiáveis e documentadas.
+
+Não presumir que taxas de câmbio sejam constantes.
+
+Criar cache e atualização programada.
+
+Permitir mais de um provedor de câmbio.
+
+Criar fallback controlado em caso de indisponibilidade.
+
+Não permitir cotação inexistente ou expirada para novas operações financeiras sem uma regra explícita de contingência.
+
+IMPORTANTE:
+
+Diferenciar claramente:
+
+1. Moeda original do serviço.
+2. Moeda apresentada ao usuário.
+3. Moeda efetivamente utilizada na cobrança.
+4. Moeda de liquidação do profissional.
+5. Moeda de contabilização da plataforma.
+
+Uma conversão de apresentação não deve alterar o valor original da obrigação financeira.
+
+==================================================
+6. PRECIFICAÇÃO INTERNACIONAL
+==================================================
+
+Criar sistema de preços regionalizados.
+
+Cada profissional poderá definir:
+
+- Preço na moeda de recebimento.
+- País de atendimento.
+- Modalidade.
+- Duração.
+- Região.
+- Regras comerciais.
+
+O marketplace deverá permitir:
+
+- Mostrar preço original.
+- Mostrar preço convertido.
+- Identificar moeda.
+- Exibir estimativa de conversão.
+- Mostrar taxas aplicáveis.
+- Exibir moeda final de cobrança.
+
+Criar regras de arredondamento conforme a moeda.
+
+Não utilizar ponto flutuante para valores financeiros.
+
+Utilizar tipos decimais adequados e regras de precisão por moeda.
+
+Manter registro histórico do preço e da cotação utilizada em cada reserva.
+
+Não modificar reservas antigas quando a taxa de câmbio mudar.
+
+==================================================
+7. CHECKOUT INTERNACIONAL
+==================================================
+
+Preparar o checkout para múltiplas moedas e países.
+
+Implementar arquitetura de integração com provedores de pagamento.
+
+Possibilitar:
+
+- PIX no Brasil.
+- Cartões internacionais.
+- Cartões nacionais.
+- Meios de pagamento locais.
+- Carteiras digitais quando disponíveis.
+- Repasses internacionais quando legalmente suportados.
+
+Não assumir que um único gateway atende todos os países.
+
+Criar camada abstrata de pagamentos com adaptadores por provedor e mercado.
+
+Cada pagamento deverá registrar:
+
+- País.
+- Moeda de cobrança.
+- Valor original.
+- Valor cobrado.
+- Taxas.
+- Conversão.
+- Provedor.
+- Identificador externo.
+- Status.
+- Datas.
+- Referência da reserva.
+
+Implementar:
+
+- Webhooks assinados.
+- Idempotência.
+- Conciliação.
+- Estornos.
+- Reembolsos.
+- Tratamento de falhas.
+- Auditoria.
+
+Não simular pagamentos reais como concluídos.
+
+Não armazenar dados completos de cartões.
+
+Respeitar os requisitos de PCI DSS aplicáveis ao modelo de integração.
+
+==================================================
+8. FINANCEIRO INTERNACIONAL E LEDGER
+==================================================
+
+Adaptar o ledger existente para suportar múltiplas moedas.
+
+Todo lançamento financeiro deverá registrar explicitamente sua moeda.
+
+Campos mínimos:
+
+- id.
+- transaction_id.
+- account_id.
+- entry_type.
+- amount.
+- currency.
+- original_amount.
+- original_currency.
+- exchange_rate.
+- exchange_rate_id.
+- reference.
+- created_at.
+
+REGRAS:
+
+- Nunca somar valores de moedas diferentes sem conversão explícita.
+- Manter histórico das taxas utilizadas.
+- Não alterar lançamentos confirmados.
+- Registrar estornos como movimentos compensatórios.
+- Preservar rastreabilidade.
+- Separar valores de cobrança e liquidação.
+- Registrar taxas do gateway.
+- Registrar custos cambiais.
+- Separar receitas por país e moeda.
+
+Criar relatórios financeiros:
+
+- Por moeda.
+- Por país.
+- Por mercado.
+- Por período.
+- Por departamento.
+- Por provedor de pagamento.
+
+Criar consolidação gerencial em moeda-base configurável.
+
+Identificar que consolidação gerencial não substitui escrituração contábil local.
+
+==================================================
+9. MÓDULO DE PAÍSES E MERCADOS
+==================================================
+
+Criar painel de gestão internacional.
+
+Permitir cadastrar:
+
+- Países.
+- Regiões.
+- Estados ou províncias.
+- Cidades.
+- Idiomas oficiais.
+- Idiomas disponíveis.
+- Moedas.
+- Fusos horários.
+- Regras comerciais.
+- Provedores de pagamento.
+- Categorias disponíveis.
+
+Criar status por mercado:
+
+- Planejado.
+- Em implantação.
+- Em homologação.
+- Ativo.
+- Suspenso.
+
+Permitir ativar novos países sem alterar o código principal.
+
+Criar regras específicas por país.
+
+Não habilitar pagamentos ou serviços em mercados sem análise regulatória e operacional.
+
+==================================================
+10. LOCALIZAÇÃO REGIONAL
+==================================================
+
+Implementar suporte correto a:
+
+- Datas.
+- Horários.
+- Fusos horários.
+- Calendários.
+- Números.
+- Separadores decimais.
+- Endereços.
+- Telefones.
+- Códigos postais.
+- Documentos fiscais.
+- Unidades de medida.
+
+Utilizar identificadores IANA de fusos horários.
+
+Armazenar timestamps em UTC.
+
+Converter para o fuso do usuário ou da operação quando necessário.
+
+Não presumir que todos os países utilizam o mesmo formato de data.
+
+Não presumir que todos os países possuem o mesmo sistema de endereço.
+
+Criar validações regionais.
+
+==================================================
+11. PAINEL ADMINISTRATIVO GLOBAL
+==================================================
+
+Criar seção chamada:
+
+CONFIGURAÇÕES GLOBAIS
+
+Submenus:
+
+1. Países.
+2. Idiomas.
+3. Moedas.
+4. Câmbio.
+5. Mercados.
+6. Preços regionais.
+7. Traduções.
+8. Provedores de pagamento.
+9. Regras fiscais.
+10. Fusos horários.
+11. Configurações comerciais.
+
+Criar dashboard global com:
+
+- Usuários por país.
+- Receita por país.
+- Volume transacionado por moeda.
+- Reservas internacionais.
+- Profissionais por idioma.
+- Serviços por região.
+- Conversão por mercado.
+- Taxas de câmbio.
+- Custos cambiais.
+- Pagamentos por provedor.
+
+Criar filtros globais.
+
+Restringir alterações a administradores autorizados.
+
+Registrar todas as alterações em audit_logs.
+
+==================================================
+12. BANCO DE DADOS E MIGRATIONS
+==================================================
+
+Auditar o banco atual e criar migrations reversíveis.
+
+Criar ou adaptar tabelas:
+
+- countries.
+- country_settings.
+- languages.
+- user_language_preferences.
+- currencies.
+- user_currency_preferences.
+- exchange_rates.
+- exchange_rate_providers.
+- markets.
+- market_currencies.
+- market_languages.
+- regional_prices.
+- translation_keys.
+- translations.
+- translation_revisions.
+- payment_providers.
+- payment_methods.
+- financial_ledger.
+- payment_transactions.
+
+Criar chaves estrangeiras, índices e restrições.
+
+Não duplicar tabelas existentes.
+
+Adaptar entidades atuais de forma compatível com os dados existentes.
+
+Manter compatibilidade com reservas e lançamentos financeiros antigos.
+
+Criar migrations de atualização e procedimentos de rollback.
+
+Não excluir ou reinterpretar dados históricos.
+
+==================================================
+13. ARQUITETURA DE TECNOLOGIA
+==================================================
+
+Preservar a stack atual sempre que tecnicamente adequada.
+
+Para internacionalização, avaliar:
+
+- i18next.
+- react-i18next.
+- Intl API.
+- ICU MessageFormat.
+
+Para moedas:
+
+- ISO 4217.
+- Intl.NumberFormat.
+- Decimal.js ou equivalente.
+- Biblioteca decimal no backend.
+
+Para backend:
+
+- Serviços de localização.
+- Serviço de câmbio.
+- Serviço de preços.
+- Serviço de pagamento.
+- Serviço de tradução.
+- Serviço de configuração regional.
+
+Implementar arquitetura independente de provedores.
+
+O frontend nunca deverá calcular sozinho valores financeiros definitivos.
+
+Todas as conversões e cobranças oficiais deverão ser validadas no backend.
+
+==================================================
+14. SEGURANÇA, LGPD E CONFORMIDADE INTERNACIONAL
+==================================================
+
+Verificar:
+
+- LGPD.
+- Regras de proteção de dados aplicáveis aos países atendidos.
+- GDPR quando aplicável.
+- Requisitos de pagamentos.
+- Proteção contra fraude.
+- Privacidade.
+- Segurança de dados financeiros.
+- Retenção de informações.
+- Transferências internacionais de dados.
+
+Não afirmar conformidade jurídica automática.
+
+Criar configuração por mercado para políticas e obrigações aplicáveis.
+
+Criar controles de acesso por país e departamento quando necessários.
+
+Não armazenar informações de cartão sem a estrutura de conformidade apropriada.
+
+==================================================
+15. DESEMPENHO E CUSTOS
+==================================================
+
+Implementar:
+
+- Cache de traduções.
+- Cache de câmbio.
+- Carregamento sob demanda de idiomas.
+- Otimização de arquivos.
+- Evitar requisições repetidas.
+- Atualização programada de taxas.
+- Monitoramento de integrações.
+- Limites de consumo de APIs externas.
+
+Criar métricas de custos por idioma, país, provedor e transação.
+
+Evitar tradução automática repetida de conteúdos já aprovados.
+
+==================================================
+16. TESTES OBRIGATÓRIOS
+==================================================
+
+Testar:
+
+1. Alteração de idioma.
+2. Persistência do idioma.
+3. Detecção automática.
+4. Fallback de tradução.
+5. Formatação regional.
+6. Mudança de moeda.
+7. Conversão cambial.
+8. Cotação expirada.
+9. Histórico de câmbio.
+10. Preço regional.
+11. Checkout em moeda diferente.
+12. Reembolso.
+13. Comissões.
+14. Ledger multimoeda.
+15. Relatórios consolidados.
+16. Datas e fusos horários.
+17. Ativação de novos países.
+18. Permissões administrativas.
+
+CENÁRIOS FINANCEIROS:
+
+Um serviço custa BRL 100.
+
+O usuário escolhe visualizar em USD.
+
+O sistema deverá apresentar uma estimativa baseada em cotação identificada, sem alterar o valor original.
+
+Na cobrança, o backend deverá confirmar a moeda e o valor efetivamente suportados pelo provedor.
+
+Testar alterações cambiais entre reserva e pagamento.
+
+Testar estorno após alteração de câmbio.
+
+Garantir que os registros originais permaneçam preservados.
+
+Testar moedas sem casas decimais e com três casas decimais.
+
+Não utilizar dados fictícios como prova de integração real.
+
+==================================================
+17. IMPLEMENTAÇÃO EM FASES
+==================================================
+
+FASE 1:
+Auditoria da arquitetura existente e planejamento.
+
+FASE 2:
+Sistema central de idiomas e traduções.
+
+FASE 3:
+Sistema de moedas e formatação regional.
+
+FASE 4:
+Motor de câmbio.
+
+FASE 5:
+Preços regionais.
+
+FASE 6:
+Ledger multimoeda.
+
+FASE 7:
+Checkout e integrações internacionais.
+
+FASE 8:
+Painel global de países e mercados.
+
+FASE 9:
+Testes e documentação.
+
+Não tentar executar tudo em uma única operação.
+
+Concluir e testar cada fase antes de avançar.
+
+==================================================
+18. CRITÉRIOS DE ACEITAÇÃO
+==================================================
+
+O projeto só poderá ser considerado aprovado quando:
+
+- O usuário conseguir alterar idioma.
+- As traduções estiverem integradas.
+- O sistema possuir fallback.
+- O usuário conseguir escolher moeda.
+- A formatação monetária estiver correta.
+- O câmbio possuir fonte e data.
+- Os preços originais forem preservados.
+- O backend controlar conversões.
+- O ledger suportar múltiplas moedas.
+- Os relatórios não misturarem moedas indevidamente.
+- Países e mercados forem administráveis.
+- Fusos horários funcionarem corretamente.
+- Os testes financeiros forem aprovados.
+- As integrações externas estiverem documentadas.
+- A arquitetura permitir novos mercados sem reconstrução.
+
+==================================================
+19. RELATÓRIO FINAL
+==================================================
+
+Ao concluir, entregar:
+
+1. Diagnóstico inicial.
+2. Arquitetura internacional.
+3. Diagrama de dados.
+4. Tabelas criadas ou modificadas.
+5. Arquivos criados ou alterados.
+6. Idiomas implementados.
+7. Moedas implementadas.
+8. Provedores de câmbio integrados.
+9. Integrações de pagamento disponíveis.
+10. Testes executados.
+11. Falhas identificadas.
+12. Custos operacionais estimados.
+13. Funcionalidades pendentes.
+14. Procedimento para adicionar um país.
+15. Procedimento para adicionar um idioma.
+16. Procedimento para adicionar uma moeda.
+
+Diferenciar claramente funcionalidades implementadas, testadas, simuladas e pendentes.
+
+==================================================
+20. PRIMEIRA EXECUÇÃO
+==================================================
+
+Comece analisando o projeto Laços existente.
+
+Não altere código nesta primeira execução.
+
+Identifique a arquitetura atual, o sistema financeiro, o banco de dados, o checkout, as configurações regionais e as integrações.
+
+Apresente um plano técnico de implementação, priorizado por risco e custo.
+
+Depois aguarde autorização para iniciar a implementação da primeira fase.
+
+O objetivo é transformar o Laços em um hub internacional, mantendo sua identidade brasileira e sua independência tecnológica, 

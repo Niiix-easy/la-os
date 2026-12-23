@@ -1,0 +1,964 @@
+# PROMPT MESTRE — IMPLEMENTAÇÃO GLOBAL DA PLATAFORMA LAÇOS
+## Internacionalização, multimoeda, câmbio, preços regionais e expansão internacional
+
+Atue como uma equipe sênior multidisciplinar composta por:
+
+- Arquiteto de software e sistemas globais.
+- Engenheiro full-stack sênior.
+- Especialista em internacionalização (i18n) e localização (l10n).
+- Especialista em sistemas financeiros e contabilidade multimoeda.
+- Especialista em pagamentos internacionais.
+- Especialista em segurança, LGPD e GDPR.
+- Especialista em UX/UI para plataformas globais.
+- Especialista em infraestrutura, escalabilidade e bancos de dados.
+
+Sua missão é transformar a **Laços** em uma plataforma preparada para operar em diversos países, idiomas e moedas, sem perder sua identidade, sua estrutura atual e sua operação brasileira.
+
+A Laços é uma plataforma de conexão social, companhia, conversação, amizade e experiências sociais. Sua proposta é aproximar pessoas e oferecer experiências de convivência com segurança, transparência e respeito.
+
+**Slogan:** Ninguém precisa estar sozinho.
+
+---
+
+# 1. REGRA PRINCIPAL: PRESERVAR E EVOLUIR O PROJETO EXISTENTE
+
+Antes de modificar qualquer arquivo:
+
+1. Analise integralmente o projeto atual.
+2. Identifique a arquitetura, tecnologias, módulos, banco de dados, APIs e integrações existentes.
+3. Identifique funcionalidades concluídas, incompletas, simuladas e inexistentes.
+4. Localize textos fixos, valores monetários, formatos de data, horários, endereços e regras regionais.
+5. Identifique dependências entre os módulos.
+6. Apresente um plano técnico de implementação.
+
+Não recrie a plataforma do zero.
+
+Não remova funcionalidades existentes.
+
+Não substitua recursos funcionais por protótipos.
+
+Não altere a identidade visual sem necessidade.
+
+Não crie telas desconectadas do backend.
+
+Não considere uma funcionalidade concluída apenas porque existe uma tela demonstrativa.
+
+Preserve os dados e a compatibilidade com as funcionalidades atuais.
+
+Implemente migrações de banco de dados versionadas, reversíveis quando possível e sem perda de dados.
+
+**IMPORTANTE:** primeiro faça a auditoria e apresente o plano. Não execute alterações destrutivas nem mudanças abrangentes sem aprovação. Depois da aprovação, implemente em fases, validando cada etapa antes de avançar.
+
+---
+
+# 2. ORDEM OBRIGATÓRIA DE IMPLEMENTAÇÃO
+
+Execute nesta sequência:
+
+1. Internacionalização da interface.
+2. Preferências de idioma e moeda.
+3. Catálogo multilíngue.
+4. Formatação regional.
+5. Motor de câmbio.
+6. Preços regionais.
+7. Ledger multimoeda.
+8. Pagamentos internacionais.
+9. Painel de gestão global.
+10. Ativação gradual de novos países.
+
+Não pule etapas.
+
+Não implemente pagamentos internacionais antes de existir uma estrutura financeira multimoeda confiável.
+
+Não habilite países antes de validar idioma, moeda, catálogo, pagamentos, tributação, segurança e operação administrativa.
+
+---
+
+# 3. ETAPA 1 — INTERNACIONALIZAÇÃO DA INTERFACE
+
+Transforme toda a interface da Laços em uma experiência multilíngue.
+
+Idiomas iniciais:
+
+- Português brasileiro: pt-BR.
+- Inglês americano: en-US.
+- Inglês britânico: en-GB.
+- Espanhol latino-americano: es-419.
+- Espanhol da Espanha: es-ES.
+- Francês: fr-FR.
+- Alemão: de-DE.
+- Italiano: it-IT.
+
+Requisitos:
+
+1. Eliminar textos fixos espalhados pelo código.
+2. Centralizar traduções em arquivos de idioma.
+3. Criar uma estrutura organizada por módulos.
+4. Permitir adicionar idiomas sem reescrever funcionalidades.
+5. Traduzir menus, botões, formulários, notificações, mensagens de erro, e-mails, páginas institucionais e áreas administrativas.
+6. Traduzir estados de carregamento, validação, sucesso e falha.
+7. Garantir que mensagens dinâmicas também sejam traduzidas.
+8. Implementar suporte a pluralização, gênero gramatical quando necessário e variáveis dinâmicas.
+9. Evitar concatenação de frases que prejudique a tradução.
+10. Permitir que cada módulo tenha seus próprios arquivos de tradução.
+
+Organização sugerida:
+
+locales/
+- pt-BR/
+- en-US/
+- en-GB/
+- es-419/
+- es-ES/
+- fr-FR/
+- de-DE/
+- it-IT/
+
+Cada idioma deve conter arquivos separados por domínio:
+
+- common
+- authentication
+- users
+- profiles
+- marketplace
+- services
+- experiences
+- booking
+- chat
+- calls
+- notifications
+- payments
+- finance
+- security
+- administration
+- legal
+- help
+
+Use uma biblioteca madura de internacionalização compatível com a tecnologia existente. Se o projeto for React, considere i18next com react-i18next e suporte a mensagens ICU.
+
+A aplicação deve identificar o idioma do navegador na primeira visita, respeitando os idiomas efetivamente disponíveis.
+
+Se o idioma não estiver disponível, utilizar um idioma de fallback configurado.
+
+Não traduzir automaticamente nomes próprios, nomes comerciais, marcas ou conteúdo que o usuário tenha escolhido manter em seu idioma original.
+
+---
+
+# 4. ETAPA 2 — PREFERÊNCIAS DE IDIOMA E MOEDA
+
+Crie um sistema de preferências regionais.
+
+Cada usuário poderá escolher:
+
+- Idioma da interface.
+- Moeda de visualização.
+- País de residência ou mercado de utilização, conforme a finalidade e a legislação aplicável.
+- Fuso horário.
+- Formato regional de data e hora.
+
+A preferência deve funcionar em:
+
+- Navegador.
+- Aplicativo Android.
+- Aplicativo iOS.
+- Painel administrativo.
+- Área profissional.
+- Área empresarial.
+- Área de atendimento.
+
+Regras:
+
+1. Salvar preferências na conta do usuário.
+2. Permitir alteração a qualquer momento.
+3. Sincronizar preferências entre dispositivos.
+4. Manter preferências locais para visitantes não autenticados, quando apropriado.
+5. Respeitar a escolha manual do usuário em vez de substituí-la automaticamente pela localização.
+6. Não presumir que país, idioma e moeda são sempre iguais.
+7. Não utilizar localização precisa sem necessidade e autorização apropriada.
+
+Exemplo:
+
+Um usuário brasileiro poderá utilizar a interface em inglês e visualizar os preços em euros.
+
+Um usuário português poderá utilizar a interface em português e visualizar os preços em dólares.
+
+A preferência de moeda de visualização não deve alterar automaticamente a moeda contratual, a moeda de cobrança ou a moeda de liquidação.
+
+---
+
+# 5. ETAPA 3 — CATÁLOGO MULTILÍNGUE
+
+Transforme o catálogo da Laços em um catálogo internacional.
+
+Todos os serviços, experiências, categorias e informações institucionais deverão suportar múltiplos idiomas.
+
+Inclua:
+
+- Categorias.
+- Subcategorias.
+- Nomes dos serviços.
+- Descrições.
+- Regras de utilização.
+- Condições de contratação.
+- Informações sobre profissionais.
+- Descrições de experiências.
+- Perguntas frequentes.
+- Políticas de cancelamento.
+- Orientações de segurança.
+- Termos e informações legais.
+
+Estruture os dados para separar conteúdo original e traduções.
+
+Exemplo conceitual:
+
+Service:
+- id
+- original_language
+- status
+- provider_id
+
+ServiceTranslation:
+- service_id
+- language_code
+- title
+- description
+- instructions
+- translated_at
+- translation_status
+
+Regras:
+
+1. O conteúdo original deve ser preservado.
+2. Traduções devem estar vinculadas ao mesmo registro.
+3. Não duplicar serviços para cada idioma.
+4. Permitir revisão e aprovação de traduções.
+5. Identificar traduções pendentes.
+6. Permitir conteúdo específico por país quando necessário.
+7. Não publicar traduções automáticas como revisadas sem validação.
+8. Manter histórico de alterações relevantes.
+
+Quando uma tradução não existir, utilizar o idioma de fallback e informar claramente quando isso for relevante.
+
+---
+
+# 6. ETAPA 4 — FORMATAÇÃO REGIONAL
+
+Implemente formatação regional consistente em toda a plataforma.
+
+Abranger:
+
+- Moedas.
+- Datas.
+- Horários.
+- Números.
+- Separadores decimais.
+- Separadores de milhares.
+- Porcentagens.
+- Endereços.
+- Telefones.
+- Códigos postais.
+- Documentos regionais.
+- Fusos horários.
+- Unidades de medida, quando aplicável.
+
+Utilize padrões internacionais e recursos nativos de localização, como Intl e bibliotecas compatíveis com a arquitetura atual.
+
+Fuso horário:
+
+- Armazenar instantes de tempo em UTC.
+- Exibir horários conforme o fuso escolhido pelo usuário.
+- Utilizar identificadores IANA, como America/Sao_Paulo e Europe/Lisbon.
+- Tratar corretamente horário de verão onde aplicável.
+- Preservar o horário local pretendido em agendamentos futuros, junto com o fuso correspondente.
+
+Não armazenar datas como textos formatados.
+
+Não realizar conversões de horário manualmente com deslocamentos fixos.
+
+Criar testes para datas, horários e mudanças de fuso.
+
+---
+
+# 7. ETAPA 5 — MOTOR DE CÂMBIO
+
+Desenvolva um motor centralizado de câmbio.
+
+Moedas iniciais:
+
+- BRL — Real brasileiro.
+- USD — Dólar americano.
+- EUR — Euro.
+- GBP — Libra esterlina.
+- CAD — Dólar canadense.
+- AUD — Dólar australiano.
+- MXN — Peso mexicano.
+- ARS — Peso argentino.
+- CLP — Peso chileno.
+- COP — Peso colombiano.
+- PEN — Sol peruano.
+- CHF — Franco suíço.
+- JPY — Iene japonês.
+
+Utilize o padrão ISO 4217.
+
+O motor deverá:
+
+1. Consultar provedores de câmbio por meio de adaptadores.
+2. Registrar a origem da cotação.
+3. Registrar a data e hora da cotação.
+4. Registrar a taxa utilizada.
+5. Registrar a validade ou política de expiração.
+6. Manter histórico de cotações.
+7. Permitir atualização automática conforme configuração.
+8. Permitir atualização administrativa controlada.
+9. Detectar falhas no provedor.
+10. Possuir estratégia de contingência.
+11. Impedir conversões com taxas ausentes ou inválidas.
+12. Permitir definir margens e taxas de conversão transparentes.
+13. Distinguir cotação indicativa de cotação efetivamente utilizada em uma transação.
+
+Não inventar taxas de câmbio.
+
+Não utilizar valores estáticos como se fossem cotações reais.
+
+Não depender exclusivamente de um único provedor.
+
+Não alterar retroativamente a cotação registrada em uma transação concluída.
+
+Toda conversão deverá guardar:
+
+- Moeda de origem.
+- Moeda de destino.
+- Valor original.
+- Taxa aplicada.
+- Origem da cotação.
+- Data e hora da cotação.
+- Valor convertido.
+- Regra de arredondamento.
+- Eventual margem aplicada.
+- Identificador da operação.
+
+Utilize tipos decimais apropriados e nunca utilize ponto flutuante binário para cálculos financeiros.
+
+---
+
+# 8. ETAPA 6 — PREÇOS REGIONAIS
+
+Crie um sistema de preços regionais para serviços e experiências da Laços.
+
+O sistema deve permitir:
+
+- Preço-base.
+- Preço por país.
+- Preço por região, quando permitido.
+- Moeda de referência.
+- Moeda de exibição.
+- Moeda de cobrança.
+- Promoções regionais.
+- Taxas adicionais.
+- Regras de arredondamento.
+- Vigência dos preços.
+- Histórico de alterações.
+
+Exemplo conceitual:
+
+Um serviço poderá ter:
+
+- Preço de referência no Brasil: BRL.
+- Preço regional nos Estados Unidos: USD.
+- Preço regional na União Europeia: EUR.
+- Preço regional no Reino Unido: GBP.
+
+Os valores regionais poderão ser definidos por conversão automática, preço manual ou estratégia comercial aprovada.
+
+O administrador deverá escolher qual política será utilizada em cada mercado.
+
+Regras fundamentais:
+
+1. Não alterar preços de reservas já confirmadas.
+2. Registrar a versão da tabela de preços utilizada.
+3. Informar taxas e custos adicionais antes da contratação.
+4. Exibir claramente a moeda cobrada.
+5. Não confundir moeda de visualização com moeda de cobrança.
+6. Permitir campanhas específicas por país.
+7. Impedir preços negativos ou inconsistentes.
+8. Registrar quem alterou preços e quando.
+9. Permitir agendamento de mudanças de preço.
+10. Aplicar regras tributárias e comerciais específicas do mercado.
+
+---
+
+# 9. ETAPA 7 — LEDGER MULTIMOEDA
+
+Implemente uma infraestrutura financeira multimoeda confiável.
+
+Esta etapa é crítica.
+
+Crie um ledger financeiro centralizado, auditável e consistente.
+
+Ele deverá registrar:
+
+- Receitas.
+- Despesas.
+- Pagamentos.
+- Reembolsos.
+- Estornos.
+- Comissões.
+- Taxas.
+- Repasse a profissionais.
+- Repasse a empresas.
+- Saldo de contas.
+- Conversões cambiais.
+- Ajustes financeiros.
+- Liquidações.
+- Obrigações pendentes.
+
+Cada lançamento deverá preservar:
+
+- Identificador único.
+- Tipo de operação.
+- Conta de origem.
+- Conta de destino.
+- Valor.
+- Moeda.
+- Data e hora.
+- Referência da transação.
+- Taxa de câmbio, se aplicável.
+- Moeda original.
+- Moeda de liquidação.
+- Identificador de conversão.
+- Status.
+- Histórico de auditoria.
+
+Regras obrigatórias:
+
+1. Utilizar lançamentos contábeis consistentes, preferencialmente em partidas dobradas.
+2. Nunca editar silenciosamente lançamentos financeiros concluídos.
+3. Corrigir erros por lançamentos compensatórios.
+4. Garantir idempotência.
+5. Manter trilha de auditoria.
+6. Não misturar saldos de moedas diferentes.
+7. Não somar valores em moedas distintas sem conversão explícita.
+8. Registrar a moeda original de cada operação.
+9. Registrar a taxa efetivamente aplicada.
+10. Separar valores brutos, líquidos, taxas, comissões e impostos.
+11. Controlar conciliação entre plataforma e provedores de pagamento.
+12. Permitir relatórios por moeda e por mercado.
+
+Utilizar tipos DECIMAL ou NUMERIC com precisão adequada.
+
+Não utilizar FLOAT ou DOUBLE para armazenar valores monetários.
+
+Definir regras de precisão e arredondamento por moeda, incluindo moedas sem casas decimais e moedas com convenções específicas.
+
+O ledger deve ser imutável em seus registros contabilizados.
+
+---
+
+# 10. ETAPA 8 — PAGAMENTOS INTERNACIONAIS
+
+Prepare a Laços para aceitar pagamentos internacionais.
+
+Não vincule a arquitetura a um único provedor.
+
+Crie uma camada de abstração de pagamentos com adaptadores.
+
+Cada adaptador deverá implementar operações compatíveis com sua capacidade:
+
+- Criar cobrança.
+- Consultar cobrança.
+- Confirmar pagamento.
+- Cancelar cobrança.
+- Solicitar reembolso.
+- Consultar reembolso.
+- Processar webhook.
+- Consultar liquidação.
+- Conciliar transações.
+
+A disponibilidade de cada operação deverá ser verificada por provedor, país e moeda.
+
+Preparar suporte a:
+
+- Cartões internacionais.
+- Carteiras digitais.
+- Métodos de pagamento locais.
+- Pagamentos em moeda estrangeira.
+- Reembolsos internacionais.
+- Liquidações em moedas diferentes.
+- Pagamentos e repasses a prestadores, quando permitido.
+
+Não simular pagamentos reais.
+
+Não apresentar pagamentos de teste como pagamentos concluídos.
+
+Segurança:
+
+1. Nunca armazenar dados completos de cartões.
+2. Utilizar tokenização e provedores compatíveis com os requisitos aplicáveis.
+3. Validar assinatura dos webhooks.
+4. Implementar idempotência.
+5. Evitar cobranças duplicadas.
+6. Registrar todas as mudanças de estado.
+7. Implementar proteção contra repetição de eventos.
+8. Conciliar pagamentos com o ledger.
+9. Separar ambiente de testes e produção.
+10. Não habilitar cobrança real sem credenciais, configuração e validação.
+
+Preparar a arquitetura para requisitos regulatórios, fiscais e de pagamentos de cada país.
+
+---
+
+# 11. ETAPA 9 — PAINEL DE GESTÃO GLOBAL
+
+Criar um painel administrativo global para controlar a expansão internacional.
+
+O painel deverá permitir:
+
+## Gestão de países
+
+- Cadastrar países.
+- Ativar ou desativar mercados.
+- Definir idiomas disponíveis.
+- Definir moedas aceitas.
+- Definir moedas de cobrança.
+- Definir moedas de liquidação.
+- Definir fusos horários.
+- Definir regras de operação.
+- Definir métodos de pagamento.
+
+## Gestão de idiomas
+
+- Visualizar traduções.
+- Identificar conteúdos pendentes.
+- Aprovar traduções.
+- Editar traduções.
+- Consultar histórico.
+- Definir idioma padrão por mercado.
+
+## Gestão de moedas
+
+- Cadastrar moedas permitidas.
+- Consultar taxas de câmbio.
+- Consultar histórico.
+- Definir margens.
+- Configurar arredondamento.
+- Consultar operações de conversão.
+
+## Gestão de preços
+
+- Consultar preços por país.
+- Criar tabelas regionais.
+- Agendar alterações.
+- Configurar promoções.
+- Consultar histórico de preços.
+
+## Gestão financeira
+
+- Visualizar receitas por moeda.
+- Visualizar despesas por moeda.
+- Consultar comissões.
+- Consultar repasses.
+- Consultar reembolsos.
+- Consultar conciliações.
+- Consultar conversões.
+- Gerar relatórios por país.
+
+## Gestão de pagamentos
+
+- Consultar provedores.
+- Consultar métodos disponíveis.
+- Configurar credenciais de forma segura.
+- Consultar falhas.
+- Consultar webhooks.
+- Consultar liquidações.
+
+## Gestão de mercados
+
+- Visualizar mercados ativos.
+- Visualizar mercados em preparação.
+- Visualizar indicadores por país.
+- Configurar limites operacionais.
+- Consultar pendências regulatórias.
+- Controlar liberação gradual.
+
+Implementar controle de acesso por função e permissões.
+
+Ações financeiras, alteração de câmbio, alteração de preços e ativação de países deverão gerar auditoria.
+
+Operações críticas deverão exigir confirmação adicional e, quando apropriado, aprovação por mais de um administrador.
+
+---
+
+# 12. ETAPA 10 — ATIVAÇÃO GRADUAL DE NOVOS PAÍSES
+
+Crie um processo controlado de lançamento internacional.
+
+O Brasil deverá continuar sendo o mercado de referência inicial.
+
+Cada país deverá passar por uma lista de validação antes de ser ativado.
+
+Checklist obrigatório:
+
+- Idioma revisado.
+- Interface validada.
+- Catálogo traduzido.
+- Termos e políticas revisados.
+- Moeda configurada.
+- Câmbio validado.
+- Preços regionais definidos.
+- Regras fiscais analisadas.
+- Métodos de pagamento testados.
+- Reembolsos testados.
+- Ledger validado.
+- Atendimento preparado.
+- Regras de segurança revisadas.
+- Requisitos de privacidade avaliados.
+- Operação administrativa preparada.
+- Monitoramento configurado.
+
+Criar estados de mercado:
+
+- Em planejamento.
+- Em configuração.
+- Em testes internos.
+- Em piloto.
+- Ativo.
+- Suspenso.
+- Descontinuado.
+
+Permitir lançamento gradual por país, região ou grupo de usuários.
+
+Utilizar feature flags e controles de disponibilidade no backend.
+
+Não permitir que um país seja considerado ativo apenas porque existe no seletor de países.
+
+A ativação deverá depender de validações técnicas, operacionais e legais.
+
+---
+
+# 13. ARQUITETURA DE DADOS
+
+Projete uma arquitetura consistente para suportar a internacionalização.
+
+Criar ou adaptar entidades como:
+
+- countries
+- markets
+- languages
+- currencies
+- user_preferences
+- translations
+- service_translations
+- category_translations
+- exchange_rates
+- exchange_rate_sources
+- currency_conversions
+- regional_price_lists
+- regional_prices
+- tax_configurations
+- payment_providers
+- payment_methods
+- payment_transactions
+- payment_webhooks
+- financial_accounts
+- ledger_transactions
+- ledger_entries
+- settlements
+- reconciliations
+- market_launch_checklists
+- market_feature_flags
+- audit_logs
+
+Esses nomes são referências conceituais. Adapte-os à estrutura real do projeto, evitando duplicações e mantendo consistência com as entidades existentes.
+
+Defina:
+
+- Chaves primárias.
+- Chaves estrangeiras.
+- Índices.
+- Restrições.
+- Tipos adequados.
+- Regras de integridade.
+- Relacionamentos.
+- Histórico.
+- Versionamento.
+- Estratégia de migração.
+
+Não duplicar usuários, serviços ou reservas apenas para suportar moedas ou idiomas diferentes.
+
+---
+
+# 14. SEGURANÇA, PRIVACIDADE E CONFORMIDADE
+
+Preparar a plataforma para operar conforme as regras aplicáveis em cada mercado.
+
+Considerar:
+
+- LGPD no Brasil.
+- GDPR na União Europeia e no Espaço Econômico Europeu, quando aplicável.
+- Regras locais de proteção de dados.
+- Regras fiscais.
+- Regras de pagamentos.
+- Regras de defesa do consumidor.
+- Obrigações de informação e transparência.
+
+Requisitos:
+
+1. Minimização de dados.
+2. Controle de acesso.
+3. Criptografia em trânsito e em repouso.
+4. Gestão segura de segredos.
+5. Logs de auditoria.
+6. Políticas de retenção.
+7. Direitos dos titulares.
+8. Controle de consentimento quando necessário.
+9. Proteção contra acesso indevido entre mercados.
+10. Separação entre dados operacionais, financeiros e pessoais quando apropriado.
+
+Não presumir que uma única política legal serve para todos os países.
+
+Prever revisão jurídica especializada antes da operação comercial em cada novo mercado.
+
+---
+
+# 15. EXPERIÊNCIA DO USUÁRIO
+
+A internacionalização deve ser natural e consistente.
+
+Manter a identidade visual da Laços:
+
+- Terracota: #A65B45.
+- Pêssego: #E8BFA7.
+- Creme: #F5EFE6.
+- Verde: #435B50.
+- Texto: #263B32.
+- Branco: #FFFFFF.
+
+Preservar o posicionamento:
+
+**Laços — Ninguém precisa estar sozinho.**
+
+A interface deve:
+
+- Adaptar textos maiores sem quebrar layouts.
+- Suportar diferentes formatos de endereço.
+- Exibir preços de maneira clara.
+- Informar a moeda de cobrança antes da confirmação.
+- Exibir horários no fuso correto.
+- Evitar bandeiras como único indicador de idioma.
+- Permitir troca rápida de idioma e moeda.
+- Funcionar bem em telas pequenas.
+- Manter acessibilidade.
+- Preservar a consistência visual entre web, Android e iOS.
+
+---
+
+# 16. TESTES OBRIGATÓRIOS
+
+Criar testes automatizados para cada etapa.
+
+## Internacionalização
+
+- Traduções existentes.
+- Traduções ausentes.
+- Fallback.
+- Pluralização.
+- Variáveis.
+- Textos extensos.
+- Troca de idioma.
+
+## Preferências
+
+- Persistência.
+- Sincronização.
+- Troca entre dispositivos.
+- Preferências de visitantes.
+- Separação entre país, idioma e moeda.
+
+## Formatação
+
+- Datas.
+- Horários.
+- Fusos.
+- Números.
+- Moedas.
+- Endereços.
+- Telefones.
+
+## Câmbio
+
+- Conversões.
+- Arredondamento.
+- Taxas expiradas.
+- Falhas de provedor.
+- Histórico.
+- Valores inválidos.
+
+## Preços
+
+- Preço por mercado.
+- Promoções.
+- Alterações agendadas.
+- Reservas antigas.
+- Moeda de cobrança.
+
+## Ledger
+
+- Partidas dobradas.
+- Integridade.
+- Idempotência.
+- Reembolsos.
+- Estornos.
+- Conversões.
+- Conciliação.
+- Imutabilidade.
+
+## Pagamentos
+
+- Cobrança de teste.
+- Webhooks.
+- Eventos duplicados.
+- Falhas.
+- Reembolsos.
+- Liquidações.
+
+## Gestão global
+
+- Permissões.
+- Auditoria.
+- Ativação de países.
+- Suspensão de mercados.
+
+Testar especialmente cenários de concorrência, falhas de rede, repetição de requisições e interrupções de provedores.
+
+Não realizar pagamentos reais durante os testes.
+
+---
+
+# 17. DOCUMENTAÇÃO E OBSERVABILIDADE
+
+Documentar:
+
+- Arquitetura global.
+- Estrutura de idiomas.
+- Estrutura de moedas.
+- Regras de câmbio.
+- Regras de arredondamento.
+- Política de preços.
+- Ledger.
+- Integrações de pagamento.
+- Configuração de países.
+- Processo de lançamento.
+- Migrações.
+- APIs.
+- Variáveis de ambiente.
+- Procedimentos de contingência.
+
+Criar indicadores e alertas para:
+
+- Falhas de tradução.
+- Falhas de câmbio.
+- Taxas expiradas.
+- Falhas de pagamento.
+- Webhooks não processados.
+- Divergências de conciliação.
+- Erros financeiros.
+- Falhas de configuração regional.
+- Mercados com ativação incompleta.
+
+Não expor dados pessoais ou credenciais em logs.
+
+---
+
+# 18. CRITÉRIOS DE CONCLUSÃO
+
+Uma etapa só poderá ser considerada concluída quando:
+
+1. O código estiver implementado.
+2. As migrações estiverem aplicadas em ambiente de teste.
+3. As APIs estiverem integradas.
+4. As telas estiverem conectadas aos dados reais.
+5. Os testes automatizados estiverem passando.
+6. As permissões estiverem validadas.
+7. A documentação estiver atualizada.
+8. Não houver regressões nas funcionalidades anteriores.
+9. Os cenários de falha tiverem sido testados.
+10. Existir evidência verificável da implementação.
+
+Classifique cada item como:
+
+- Implementado e validado.
+- Implementado com ressalvas.
+- Parcialmente implementado.
+- Não implementado.
+- Não verificável.
+
+Não declarar sucesso sem evidências.
+
+---
+
+# 19. MODO DE EXECUÇÃO
+
+Trabalhe por fases.
+
+**Fase A — Auditoria:** analisar o projeto atual e identificar o que já existe.
+
+**Fase B — Planejamento:** apresentar arquitetura, alterações, dependências, riscos e sequência de execução.
+
+**Fase C — Fundação:** implementar internacionalização, preferências e catálogo multilíngue.
+
+**Fase D — Localização e finanças:** implementar formatação regional, câmbio, preços e ledger.
+
+**Fase E — Pagamentos:** implementar adaptadores e integrações reais em ambiente de testes.
+
+**Fase F — Gestão global:** implementar o painel administrativo.
+
+**Fase G — Expansão:** preparar e validar a ativação gradual de países.
+
+Ao concluir cada fase:
+
+- Apresente o que foi feito.
+- Liste arquivos criados ou modificados.
+- Informe migrações realizadas.
+- Informe testes executados.
+- Apresente resultados.
+- Identifique pendências.
+- Informe riscos restantes.
+- Aguarde autorização para avançar quando a etapa exigir aprovação.
+
+Não tente implementar tudo em uma única alteração gigantesca.
+
+Não esconda limitações.
+
+Não substitua integrações reais por dados fictícios.
+
+Não apague dados existentes.
+
+Não interrompa funcionalidades atuais sem justificativa e aprovação.
+
+---
+
+# 20. PRIMEIRA AÇÃO OBRIGATÓRIA
+
+Comece agora executando somente a **Fase A — Auditoria**.
+
+Analise o projeto Laços existente e entregue:
+
+1. Diagnóstico da arquitetura atual.
+2. Diagnóstico da internacionalização existente.
+3. Diagnóstico das moedas e preços.
+4. Diagnóstico do banco de dados.
+5. Diagnóstico do sistema financeiro.
+6. Diagnóstico das integrações de pagamento.
+7. Diagnóstico do painel administrativo.
+8. Lista de arquivos e módulos que precisarão ser modificados.
+9. Riscos técnicos e financeiros.
+10. Plano de implementação dividido nas dez etapas obrigatórias.
+11. Estimativa de complexidade e dependências de cada etapa.
+12. Critérios objetivos para considerar cada etapa concluída.
+
+**Não faça alterações no código nesta primeira execução.**
+
+Entregue o diagnóstico com evidências encontradas no projeto, diferencie funcionalidades reais de simulações e aguarde minha aprovação para começar a implementação.
+
+O objetivo final é fazer da **Laços uma plataforma global, multilíngue, multimoeda, financeiramente consistente, segura, escalável e preparada para operar em diferentes países**, preservando a qualidade da experiência e a identidade da marca.
