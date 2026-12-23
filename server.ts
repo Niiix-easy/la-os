@@ -64,6 +64,7 @@ async function startServer() {
       fiveStarReviews: 45,
       hourlyRate: 150,
       age: 27,
+      heightCm: 166,
       bio: 'Especialista em eventos sociais, jantares e acompanhamento cultural em São Paulo. Amigável, discreta e culta.',
       verified: true,
       internalStaff: false,
@@ -95,6 +96,7 @@ async function startServer() {
       fiveStarReviews: 59,
       hourlyRate: 180,
       age: 56,
+      heightCm: 183,
       bio: 'Executivo aposentado, disponível para atuar como figura paterna representativa em reuniões familiares, formaturas e eventos corporativos.',
       verified: true,
       internalStaff: true,
@@ -126,6 +128,7 @@ async function startServer() {
       fiveStarReviews: 88,
       hourlyRate: 120,
       age: 34,
+      heightCm: 162,
       bio: 'Psicopedagoga e ouvinte empática. Excelente para conversas profundas, desabafos, troca de ideias sobre literatura, arte e desenvolvimento pessoal.',
       verified: true,
       internalStaff: false,
@@ -157,6 +160,7 @@ async function startServer() {
       fiveStarReviews: 26,
       hourlyRate: 110,
       age: 29,
+      heightCm: 180,
       bio: 'Entusiasta de esportes ao ar livre, trilhas, museus e culinária. Companhia perfeita para explorar a cidade ou praticar hobbies.',
       verified: true,
       internalStaff: false,
@@ -188,6 +192,7 @@ async function startServer() {
       fiveStarReviews: 52,
       hourlyRate: 200,
       age: 38,
+      heightCm: 172,
       bio: 'Relações públicas e cerimonialista. Elegante e articulada para casamentos, coquetéis, premiações e jantares corporativos.',
       verified: true,
       internalStaff: true,
@@ -219,6 +224,7 @@ async function startServer() {
       fiveStarReviews: 35,
       hourlyRate: 160,
       age: 47,
+      heightCm: 186,
       bio: 'Consultor de negócios e networking. Acompanha executivos em viagens de negócios, feiras e recepções corporativas.',
       verified: true,
       internalStaff: false,
@@ -627,6 +633,7 @@ async function startServer() {
         fiveStarReviews: 0,
         hourlyRate: Number(hourlyRate) || 150,
         age: Number(req.body.age) || 32,
+        heightCm: Number(req.body.heightCm) || 170,
         bio: 'Novo profissional cadastrado no Laços.',
         verified: false,
         internalStaff: role === 'professional_internal',
@@ -677,7 +684,7 @@ async function startServer() {
   });
 
   apiRouter.get('/professionals', (req, res) => {
-    const { department, search, language, languages, languageMode, bilingualOnly, gender, status, period, ageRange, themes, ibgeCode } = req.query;
+    const { department, search, language, languages, languageMode, bilingualOnly, gender, status, period, ageRange, heightRange, themes, ibgeCode } = req.query;
     let result = [...professionals];
     if (department && department !== 'all') {
       result = result.filter(p => p.department === department);
@@ -698,6 +705,16 @@ async function startServer() {
         if (ageRange === '20-30') return age >= 20 && age <= 30;
         if (ageRange === '30-45') return age > 30 && age <= 45;
         if (ageRange === '45+') return age > 45;
+        return true;
+      });
+    }
+    if (heightRange && typeof heightRange === 'string' && heightRange !== 'all') {
+      result = result.filter(p => {
+        const h = Number((p as any).heightCm);
+        if (!Number.isFinite(h)) return false;
+        if (heightRange === 'under168') return h < 168;
+        if (heightRange === '168-179') return h >= 168 && h <= 179;
+        if (heightRange === '180+') return h >= 180;
         return true;
       });
     }

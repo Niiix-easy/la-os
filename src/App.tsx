@@ -67,9 +67,35 @@ import {
   Wine,
   LocateFixed,
   Navigation,
-  Loader2
+  Loader2,
+  Ruler
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
+
+const formatHeightM = (cm?: number) => {
+  if (!cm || !Number.isFinite(cm)) return '';
+  return `${(cm / 100).toFixed(2).replace('.', ',')} m`;
+};
+
+let cachedStarShapes: confetti.Shape[] | null = null;
+const getCustomStarShapes = (): confetti.Shape[] => {
+  if (cachedStarShapes) return cachedStarShapes;
+  try {
+    if (typeof confetti.shapeFromPath === 'function') {
+      const star5 = confetti.shapeFromPath({
+        path: 'M12 0.8l3.35 6.82 7.52 1.09-5.44 5.3 1.28 7.49L12 17.96 5.29 21.5l1.28-7.49-5.44-5.3 7.52-1.09z'
+      });
+      const star4 = confetti.shapeFromPath({
+        path: 'M12 0.5l2.85 8.65L23.5 12l-8.65 2.85L12 23.5l-2.85-8.65L0.5 12l8.65-2.85z'
+      });
+      cachedStarShapes = [star5, star4];
+      return cachedStarShapes;
+    }
+  } catch {
+    // Fallback to built-in star shape
+  }
+  return ['star'];
+};
 import {
   ResponsiveContainer,
   AreaChart,
@@ -139,6 +165,7 @@ interface Professional {
   longitude?: number;
   distanceKm?: number;
   age?: number;
+  heightCm?: number;
   gender?: 'female' | 'male' | 'non_binary';
   onlineStatus?: 'online' | 'offline';
   availablePeriods?: ('morning' | 'afternoon' | 'evening')[];
@@ -184,6 +211,7 @@ export default function App() {
   const [selectedOnlineStatus, setSelectedOnlineStatus] = useState<'all' | 'online' | 'offline'>('all');
   const [selectedPeriod, setSelectedPeriod] = useState<'all' | 'morning' | 'afternoon' | 'evening'>('all');
   const [selectedAgeRange, setSelectedAgeRange] = useState<'all' | '20-30' | '30-45' | '45+'>('all');
+  const [selectedHeightRange, setSelectedHeightRange] = useState<'all' | 'under168' | '168-179' | '180+'>('all');
   const [selectedThemes, setSelectedThemes] = useState<string[]>([]);
   const [userCoords, setUserCoords] = useState<{ lat: number; lng: number; label: string; source: 'gps' | 'city' } | null>(null);
   const [geoLoading, setGeoLoading] = useState(false);
@@ -389,6 +417,7 @@ export default function App() {
     if (selectedOnlineStatus && selectedOnlineStatus !== 'all') params.set('status', selectedOnlineStatus);
     if (selectedPeriod && selectedPeriod !== 'all') params.set('period', selectedPeriod);
     if (selectedAgeRange && selectedAgeRange !== 'all') params.set('ageRange', selectedAgeRange);
+    if (selectedHeightRange && selectedHeightRange !== 'all') params.set('heightRange', selectedHeightRange);
     if (selectedThemes.length > 0) params.set('themes', selectedThemes.join(','));
     if (selectedLanguages.length > 0) {
       params.set('languages', selectedLanguages.join(','));
@@ -548,7 +577,7 @@ export default function App() {
     }, delay);
 
     return () => clearTimeout(timer);
-  }, [selectedDept, selectedGender, selectedOnlineStatus, selectedPeriod, selectedAgeRange, selectedThemes, selectedLanguages, languageMatchMode, bilingualOnly, selectedIbgeCode, userCoords, maxRadiusKm, searchQuery]);
+  }, [selectedDept, selectedGender, selectedOnlineStatus, selectedPeriod, selectedAgeRange, selectedHeightRange, selectedThemes, selectedLanguages, languageMatchMode, bilingualOnly, selectedIbgeCode, userCoords, maxRadiusKm, searchQuery]);
 
   const toggleFavorite = async (profId: string, e: React.MouseEvent) => {
     e.stopPropagation();
@@ -577,37 +606,42 @@ export default function App() {
           setTimeout(() => {
             setJustFavoritedId((prev) => (prev === profId ? null : prev));
           }, 1450);
+          const customStars = getCustomStarShapes();
           confetti({
-            particleCount: 44,
-            spread: 74,
-            startVelocity: 25,
-            scalar: 0.85,
-            ticks: 95,
+            particleCount: 28,
+            spread: 86,
+            startVelocity: 27,
+            scalar: 1.15,
+            ticks: 105,
+            gravity: 0.72,
+            drift: 0.1,
             origin: { x: originX, y: originY },
-            colors: ['#A65B45', '#E8BFA7', '#435B50', '#F5EFE6', '#F59E0B'],
+            colors: ['#F59E0B', '#FCD34D', '#A65B45', '#E8BFA7', '#F43F5E'],
+            shapes: customStars,
             disableForReducedMotion: true
           });
           confetti({
-            particleCount: 20,
-            spread: 118,
-            startVelocity: 17,
+            particleCount: 18,
+            spread: 130,
+            startVelocity: 18,
+            scalar: 0.9,
+            ticks: 88,
+            gravity: 0.52,
+            origin: { x: originX, y: originY },
+            colors: ['#FDE68A', '#F59E0B', '#A65B45', '#435B50'],
+            shapes: customStars,
+            disableForReducedMotion: true
+          });
+          confetti({
+            particleCount: 16,
+            spread: 155,
+            startVelocity: 12,
+            gravity: 0.45,
             scalar: 0.72,
-            ticks: 80,
+            ticks: 78,
             origin: { x: originX, y: originY },
-            colors: ['#A65B45', '#E8BFA7', '#F43F5E', '#F59E0B'],
-            shapes: ['circle', 'star'],
-            disableForReducedMotion: true
-          });
-          confetti({
-            particleCount: 14,
-            spread: 145,
-            startVelocity: 11,
-            gravity: 0.55,
-            scalar: 0.55,
-            ticks: 68,
-            origin: { x: originX, y: originY },
-            colors: ['#F59E0B', '#FDE68A', '#F43F5E'],
-            shapes: ['star'],
+            colors: ['#F59E0B', '#FDE68A', '#FFFFFF'],
+            shapes: customStars,
             disableForReducedMotion: true
           });
         }
@@ -1490,8 +1524,8 @@ export default function App() {
                 </div>
               </div>
 
-              {/* Row 3: Quick Time-of-Day & Age Range Filters */}
-              <div className="pt-3 border-t border-[#263B32]/10 dark:border-white/10 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+              {/* Row 3: Quick Time-of-Day, Age Range & Height Filters */}
+              <div className="pt-3 border-t border-[#263B32]/10 dark:border-white/10 flex flex-wrap items-center justify-between gap-2.5">
                 <div
                   className="flex items-center gap-1 bg-[#F5EFE6] dark:bg-[#1A2621] p-1 rounded-xl border border-[#263B32]/15 dark:border-white/15 overflow-x-auto"
                   role="group"
@@ -1566,6 +1600,51 @@ export default function App() {
                         className={`px-2.5 py-1.5 rounded-lg text-xs font-medium transition whitespace-nowrap flex items-center gap-1.5 shrink-0 ${
                           active
                             ? 'bg-[#263B32] dark:bg-[#A65B45] text-white shadow-xs'
+                            : 'text-[#263B32] dark:text-[#E8BFA7] hover:text-[#A65B45] dark:hover:text-white'
+                        }`}
+                      >
+                        <span>{opt.label}</span>
+                        <span className={`text-[10px] tabular-nums ${active ? 'text-white/85' : 'text-gray-400'}`}>
+                          ({count})
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div
+                  className="flex items-center gap-1 bg-[#F5EFE6] dark:bg-[#1A2621] p-1 rounded-xl border border-[#263B32]/15 dark:border-white/15 overflow-x-auto"
+                  role="group"
+                  aria-label="Filtro rápido por faixa de altura"
+                >
+                  <span className="text-[11px] font-semibold text-[#263B32]/65 dark:text-[#E8BFA7]/75 px-2 whitespace-nowrap flex items-center gap-1">
+                    <Ruler className="w-3 h-3 shrink-0 text-[#A65B45] dark:text-[#E8BFA7]" />
+                    Altura:
+                  </span>
+                  {[
+                    { id: 'all', label: 'Todas' },
+                    { id: 'under168', label: 'Até 1,67m' },
+                    { id: '168-179', label: '1,68–1,79m' },
+                    { id: '180+', label: '1,80m+' }
+                  ].map((opt) => {
+                    const source = allCatalogProfessionals.length > 0 ? allCatalogProfessionals : professionals;
+                    const count = opt.id === 'all'
+                      ? source.length
+                      : source.filter((p) => {
+                          const h = p.heightCm ?? 170;
+                          if (opt.id === 'under168') return h < 168;
+                          if (opt.id === '168-179') return h >= 168 && h <= 179;
+                          return h >= 180;
+                        }).length;
+                    const active = selectedHeightRange === opt.id;
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => setSelectedHeightRange(opt.id as 'all' | 'under168' | '168-179' | '180+')}
+                        className={`px-2.5 py-1.5 rounded-lg text-xs font-medium transition whitespace-nowrap flex items-center gap-1.5 shrink-0 ${
+                          active
+                            ? 'bg-[#435B50] dark:bg-[#A65B45] text-white shadow-xs'
                             : 'text-[#263B32] dark:text-[#E8BFA7] hover:text-[#A65B45] dark:hover:text-white'
                         }`}
                       >
@@ -1892,6 +1971,7 @@ export default function App() {
                     setSelectedOnlineStatus('all');
                     setSelectedPeriod('all');
                     setSelectedAgeRange('all');
+                    setSelectedHeightRange('all');
                     setSelectedThemes([]);
                     setMaxRadiusKm(0);
                     setSelectedLanguages([]);
@@ -2017,6 +2097,7 @@ export default function App() {
                                 </span>
                               )}
                               {prof.age ? ` · ${prof.age} anos` : ''}
+                              {prof.heightCm ? ` · ${formatHeightM(prof.heightCm)}` : ''}
                             </span>
                             <span
                               className={`font-semibold whitespace-nowrap shrink-0 ${
