@@ -50,20 +50,108 @@ body {
 }
 
 @keyframes heartPop {
+  0% { transform: scale(1) rotate(0deg); }
+  22% { transform: scale(1.52) rotate(-10deg); }
+  46% { transform: scale(0.86) rotate(8deg); }
+  68% { transform: scale(1.18) rotate(-4deg); }
+  85% { transform: scale(0.96) rotate(2deg); }
+  100% { transform: scale(1) rotate(0deg); }
+}
+
+@keyframes heartUnfavTap {
   0% { transform: scale(1); }
-  35% { transform: scale(1.42); }
-  65% { transform: scale(0.9); }
-  100% { transform: scale(1); }
+  35% { transform: scale(0.76) rotate(-8deg); }
+  70% { transform: scale(1.06) rotate(3deg); }
+  100% { transform: scale(1) rotate(0deg); }
+}
+
+@keyframes heartSoftPulse {
+  0%, 100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.09);
+  }
+}
+
+@keyframes favButtonGlow {
+  0%, 100% {
+    box-shadow: 0 4px 12px rgba(166, 91, 69, 0.30);
+  }
+  50% {
+    box-shadow: 0 6px 20px rgba(166, 91, 69, 0.52);
+  }
+}
+
+@keyframes favAuraWave {
+  0% {
+    transform: scale(1);
+    opacity: 0.42;
+  }
+  100% {
+    transform: scale(1.62);
+    opacity: 0;
+  }
 }
 
 @keyframes ringBurst {
   0% {
-    transform: scale(0.6);
-    opacity: 0.9;
+    transform: scale(0.65);
+    opacity: 0.92;
   }
   100% {
-    transform: scale(2.4);
+    transform: scale(2.45);
     opacity: 0;
+  }
+}
+
+@keyframes ringBurstDelayed {
+  0% {
+    transform: scale(0.55);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.8;
+  }
+  100% {
+    transform: scale(2.95);
+    opacity: 0;
+  }
+}
+
+@keyframes favParticleBurst {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) translate(0, 0) scale(0.35) rotate(0deg);
+  }
+  18% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) translate(var(--tx), var(--ty)) scale(1.1) rotate(36deg);
+  }
+}
+
+@keyframes favFloatUp {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) translate(0px, 0px) scale(0.4) rotate(0deg);
+  }
+  15% {
+    opacity: 0.95;
+  }
+  45% {
+    opacity: 0.88;
+    transform: translate(-50%, -50%) translate(calc(var(--drift-x) * 0.7), calc(var(--rise-y) * 0.48)) scale(1.08) rotate(-12deg);
+  }
+  75% {
+    opacity: 0.52;
+    transform: translate(-50%, -50%) translate(calc(var(--drift-x) * -0.45), calc(var(--rise-y) * 0.78)) scale(0.92) rotate(10deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) translate(var(--drift-x), var(--rise-y)) scale(0.65) rotate(-6deg);
   }
 }
 
@@ -84,10 +172,442 @@ body {
 }
 
 .heart-pop-active {
-  animation: heartPop 420ms cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  animation: heartPop 600ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.heart-unfav-tap {
+  animation: heartUnfavTap 340ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.heart-soft-pulse {
+  animation: heartSoftPulse 2.6s ease-in-out infinite;
+  will-change: transform;
+}
+
+.fav-button-glow {
+  animation: favButtonGlow 2.6s ease-in-out infinite;
+}
+
+.fav-aura-wave {
+  animation: favAuraWave 2.6s cubic-bezier(0.16, 1, 0.3, 1) infinite;
 }
 
 .heart-ring-burst {
-  animation: ringBurst 550ms ease-out forwards;
+  animation: ringBurst 560ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.heart-ring-burst-delayed {
+  animation: ringBurstDelayed 720ms cubic-bezier(0.16, 1, 0.3, 1) 70ms forwards;
+}
+
+.fav-burst-particle {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  opacity: 0;
+  pointer-events: none;
+  animation: favParticleBurst 660ms cubic-bezier(0.16, 1, 0.3, 1) var(--delay, 0ms) forwards;
+  will-change: transform, opacity;
+}
+
+.fav-float-particle {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  opacity: 0;
+  pointer-events: none;
+  animation: favFloatUp var(--dur, 1180ms) cubic-bezier(0.22, 1, 0.36, 1) var(--delay, 0ms) forwards;
+  will-change: transform, opacity;
+  filter: drop-shadow(0 2px 4px rgba(166, 91, 69, 0.25));
+}
+
+.fav-burst-diamond {
+  clip-path: polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .heart-soft-pulse,
+  .fav-button-glow,
+  .fav-aura-wave,
+  .heart-pop-active,
+  .heart-unfav-tap,
+  .heart-ring-burst,
+  .heart-ring-burst-delayed,
+  .fav-burst-particle,
+  .fav-float-particle {
+    animation: none !important;
+  }
+}
+
+@keyframes skeletonShimmer {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+.skeleton-shimmer {
+  position: relative;
+  overflow: hidden;
+}
+
+.skeleton-shimmer::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.55) 50%,
+    transparent 100%
+  );
+  animation: skeletonShimmer 1.35s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+.dark .skeleton-shimmer::after {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.08) 50%,
+    transparent 100%
+  );
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton-shimmer::after,
+  .verified-seal-sheen::after,
+  .verified-seal-orbit,
+  .tab-enter-forward,
+  .tab-enter-backward,
+  .tab-enter-fade,
+  .modal-booking-enter,
+  .modal-booking-exit,
+  .modal-chat-enter,
+  .modal-chat-exit,
+  .modal-backdrop-booking-enter,
+  .modal-backdrop-booking-exit,
+  .modal-backdrop-chat-enter,
+  .modal-backdrop-chat-exit,
+  .modal-content-stagger,
+  .chat-bubble-enter,
+  .chat-drawer-enter,
+  .history-detail-enter,
+  .superhost-badge-sheen::after,
+  .verified-seal-halo {
+    animation: none !important;
+  }
+}
+
+@keyframes modalBookingIn {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 26px, 0) scale(0.92);
+  }
+  60% {
+    opacity: 1;
+    transform: translate3d(0, -3px, 0) scale(1.008);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes modalBookingOut {
+  0% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(0, 18px, 0) scale(0.94);
+  }
+}
+
+@keyframes modalChatIn {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 34px, 0) scale(0.95);
+  }
+  65% {
+    opacity: 1;
+    transform: translate3d(0, -2px, 0) scale(1.005);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes modalChatOut {
+  0% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(0, 24px, 0) scale(0.96);
+  }
+}
+
+@keyframes modalContentStagger {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes chatBubbleIn {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes chatDrawerIn {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 24px, 0) scale(0.93);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes historyDetailIn {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -6px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.modal-backdrop-booking-enter {
+  animation: modalBackdropIn 300ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.modal-backdrop-booking-exit {
+  animation: modalBackdropOut 240ms cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+
+.modal-booking-enter {
+  animation: modalBookingIn 380ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  will-change: transform, opacity;
+}
+
+.modal-booking-exit {
+  animation: modalBookingOut 240ms cubic-bezier(0.4, 0, 1, 1) forwards;
+  will-change: transform, opacity;
+}
+
+.modal-backdrop-chat-enter {
+  animation: modalBackdropIn 260ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.modal-backdrop-chat-exit {
+  animation: modalBackdropOut 220ms cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+
+.modal-chat-enter {
+  animation: modalChatIn 340ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  will-change: transform, opacity;
+}
+
+.modal-chat-exit {
+  animation: modalChatOut 220ms cubic-bezier(0.4, 0, 1, 1) forwards;
+  will-change: transform, opacity;
+}
+
+.modal-content-stagger {
+  animation: modalContentStagger 340ms cubic-bezier(0.22, 1, 0.36, 1) 60ms both;
+}
+
+.chat-bubble-enter {
+  animation: chatBubbleIn 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.chat-drawer-enter {
+  animation: chatDrawerIn 300ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  transform-origin: bottom right;
+  will-change: transform, opacity;
+}
+
+.history-detail-enter {
+  animation: historyDetailIn 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes superhostSheen {
+  0%, 52% {
+    transform: translateX(-160%) skewX(-22deg);
+  }
+  82%, 100% {
+    transform: translateX(240%) skewX(-22deg);
+  }
+}
+
+.superhost-badge-sheen {
+  position: relative;
+  overflow: hidden;
+}
+
+.superhost-badge-sheen::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: 52%;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 245, 224, 0.55) 50%,
+    transparent 100%
+  );
+  transform: translateX(-160%) skewX(-22deg);
+  animation: superhostSheen 3.8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  pointer-events: none;
+}
+
+@keyframes sealHalo {
+  0% {
+    transform: scale(0.92);
+    opacity: 0.55;
+  }
+  70% {
+    transform: scale(1.18);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.18);
+    opacity: 0;
+  }
+}
+
+.verified-seal-halo {
+  animation: sealHalo 2.8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  will-change: transform, opacity;
+}
+
+@keyframes sealSheen {
+  0%, 45% {
+    transform: translateX(-140%) skewX(-20deg);
+  }
+  75%, 100% {
+    transform: translateX(220%) skewX(-20deg);
+  }
+}
+
+@keyframes sealOrbit {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes sealCheckPop {
+  0% {
+    transform: scale(0.7);
+    opacity: 0;
+  }
+  65% {
+    transform: scale(1.12);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+.verified-seal-sheen {
+  position: relative;
+  overflow: hidden;
+}
+
+.verified-seal-sheen::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: 45%;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.35) 50%,
+    transparent 100%
+  );
+  transform: translateX(-140%) skewX(-20deg);
+  animation: sealSheen 4.2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  pointer-events: none;
+}
+
+.verified-seal-orbit {
+  animation: sealOrbit 18s linear infinite;
+}
+
+.verified-seal-check {
+  animation: sealCheckPop 420ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes tabEnterForward {
+  from {
+    opacity: 0;
+    transform: translate3d(18px, 6px, 0) scale(0.992);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes tabEnterBackward {
+  from {
+    opacity: 0;
+    transform: translate3d(-18px, 6px, 0) scale(0.992);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes tabEnterFade {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0) scale(0.995);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.tab-enter-forward {
+  animation: tabEnterForward 260ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  will-change: transform, opacity;
+}
+
+.tab-enter-backward {
+  animation: tabEnterBackward 260ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  will-change: transform, opacity;
+}
+
+.tab-enter-fade {
+  animation: tabEnterFade 240ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  will-change: transform, opacity;
 }
 

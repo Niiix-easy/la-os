@@ -7,17 +7,44 @@ interface AnimatedModalProps {
   maxWidthClass?: string;
   children: React.ReactNode;
   paddingClass?: string;
+  transitionPreset?: 'default' | 'booking' | 'chat';
 }
+
+const PRESET_CLASSES = {
+  default: {
+    backdropEnter: 'modal-backdrop-enter',
+    backdropExit: 'modal-backdrop-exit',
+    panelEnter: 'modal-panel-enter',
+    panelExit: 'modal-panel-exit',
+    exitMs: 210
+  },
+  booking: {
+    backdropEnter: 'modal-backdrop-booking-enter',
+    backdropExit: 'modal-backdrop-booking-exit',
+    panelEnter: 'modal-booking-enter',
+    panelExit: 'modal-booking-exit',
+    exitMs: 250
+  },
+  chat: {
+    backdropEnter: 'modal-backdrop-chat-enter',
+    backdropExit: 'modal-backdrop-chat-exit',
+    panelEnter: 'modal-chat-enter',
+    panelExit: 'modal-chat-exit',
+    exitMs: 230
+  }
+} as const;
 
 export const AnimatedModal: React.FC<AnimatedModalProps> = ({
   isOpen,
   onClose,
   maxWidthClass = 'max-w-lg',
   paddingClass = 'p-6 sm:p-8',
+  transitionPreset = 'default',
   children,
 }) => {
   const [shouldRender, setShouldRender] = useState(isOpen);
   const [isClosing, setIsClosing] = useState(false);
+  const preset = PRESET_CLASSES[transitionPreset];
 
   useEffect(() => {
     if (isOpen) {
@@ -28,10 +55,10 @@ export const AnimatedModal: React.FC<AnimatedModalProps> = ({
       const timer = setTimeout(() => {
         setShouldRender(false);
         setIsClosing(false);
-      }, 210);
+      }, preset.exitMs);
       return () => clearTimeout(timer);
     }
-  }, [isOpen, shouldRender]);
+  }, [isOpen, shouldRender, preset.exitMs]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -48,8 +75,10 @@ export const AnimatedModal: React.FC<AnimatedModalProps> = ({
 
   return (
     <div
-      className={`fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 overflow-y-auto ${
-        isClosing ? 'modal-backdrop-exit' : 'modal-backdrop-enter'
+      className={`fixed inset-0 z-50 flex ${
+        transitionPreset === 'chat' ? 'items-end sm:items-center' : 'items-center'
+      } justify-center bg-black/60 backdrop-blur-sm p-4 overflow-y-auto ${
+        isClosing ? preset.backdropExit : preset.backdropEnter
       }`}
       onClick={onClose}
       role="dialog"
@@ -57,7 +86,7 @@ export const AnimatedModal: React.FC<AnimatedModalProps> = ({
     >
       <div
         className={`bg-[#F5EFE6] dark:bg-[#1A2621] w-full ${maxWidthClass} rounded-2xl ${paddingClass} shadow-2xl border border-[#263B32]/15 dark:border-white/15 relative my-8 ${
-          isClosing ? 'modal-panel-exit' : 'modal-panel-enter'
+          isClosing ? preset.panelExit : preset.panelEnter
         }`}
         onClick={(e) => e.stopPropagation()}
       >

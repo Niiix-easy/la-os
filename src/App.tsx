@@ -53,7 +53,21 @@ import {
   Calculator,
   Percent,
   BarChart3,
-  Coins
+  BarChart2,
+  Scale,
+  Award,
+  Gift,
+  History,
+  Sunrise,
+  Coffee,
+  UtensilsCrossed,
+  Trees,
+  Landmark,
+  Ticket,
+  Wine,
+  LocateFixed,
+  Navigation,
+  Loader2
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import {
@@ -70,14 +84,33 @@ import {
 } from 'recharts';
 import { PWAInstallButton } from './components/PWAInstallButton';
 import { AnimatedModal } from './components/AnimatedModal';
+import { AvailabilityCalendar } from './components/AvailabilityCalendar';
+import { CompareModal } from './components/CompareModal';
+import { FavoritesTab, FavoriteProfessional } from './components/FavoritesTab';
+import { CatalogSkeletons } from './components/CatalogSkeletons';
+import { LanguageMultiSelect, LanguageOption } from './components/LanguageMultiSelect';
+import { CurrencyConverter, CurrencyCode, CURRENCY_CONFIG } from './components/CurrencyConverter';
+import { VerifiedIdentitySeal } from './components/VerifiedIdentitySeal';
+import { PreBookingChatModal, ChatTargetProfessional } from './components/PreBookingChatModal';
+import { UserHistoryModal } from './components/UserHistoryModal';
+import { SuperhostBadge, isSuperhost } from './components/SuperhostBadge';
+import { SafetyFAQ } from './components/SafetyFAQ';
+import { MemberTierSeal, MembershipTier } from './components/MemberTierSeal';
+import { FavoriteHeartButton } from './components/FavoriteHeartButton';
+import festiveBannerImg from './assets/images/banner_festivo_lacos_brasil_1797991123791.jpg';
 
-type CurrencyCode = 'BRL' | 'USD' | 'EUR';
+const ENCOUNTER_THEME_OPTIONS = [
+  { id: 'cafe', label: 'Café', fullLabel: 'Café & Conversa', icon: Coffee },
+  { id: 'jantar_executivo', label: 'Jantar Executivo', fullLabel: 'Jantar Executivo', icon: UtensilsCrossed },
+  { id: 'caminhada', label: 'Caminhada', fullLabel: 'Caminhada ao Ar Livre', icon: Trees },
+  { id: 'museu', label: 'Museu', fullLabel: 'Museu & Arte', icon: Landmark },
+  { id: 'teatro_cultura', label: 'Teatro & Cultura', fullLabel: 'Teatro & Cultura', icon: Ticket },
+  { id: 'eventos_sociais', label: 'Eventos Sociais', fullLabel: 'Eventos & Coquetéis', icon: Wine }
+] as const;
 
-const CURRENCY_CONFIG: Record<CurrencyCode, { rate: number; symbol: string; label: string; flag: string; locale: string }> = {
-  BRL: { rate: 1, symbol: 'R$', label: 'BRL', flag: '🇧🇷', locale: 'pt-BR' },
-  USD: { rate: 5.75, symbol: 'US$', label: 'USD', flag: '🇺🇸', locale: 'en-US' },
-  EUR: { rate: 6.15, symbol: '€', label: 'EUR', flag: '🇪🇺', locale: 'pt-BR' }
-};
+const ENCOUNTER_THEME_LABEL: Record<string, string> = Object.fromEntries(
+  ENCOUNTER_THEME_OPTIONS.map((t) => [t.id, t.label])
+);
 
 function useCachedModalValue<T>(value: T | null): T | null {
   const ref = React.useRef<T | null>(value);
@@ -96,16 +129,28 @@ interface Professional {
   avatar: string;
   rating: number;
   reviewCount: number;
+  fiveStarReviews?: number;
   hourlyRate: number;
   bio: string;
   verified: boolean;
   internalStaff: boolean;
   location: string;
+  latitude?: number;
+  longitude?: number;
+  distanceKm?: number;
+  age?: number;
+  gender?: 'female' | 'male' | 'non_binary';
+  onlineStatus?: 'online' | 'offline';
+  availablePeriods?: ('morning' | 'afternoon' | 'evening')[];
+  encounterThemes?: string[];
   languages: string[];
   services: string[];
   badge: string;
   responseTime: string;
+  responseTimeMinutes?: number;
 }
+
+const TAB_ORDER = ['home', 'catalog', 'favorites', 'bookings', 'safety', 'call', 'admin'] as const;
 
 interface Booking {
   id: string;
@@ -117,6 +162,8 @@ interface Booking {
   date: string;
   time: string;
   durationHours: number;
+  baseAmount?: number;
+  tipAmount?: number;
   totalAmount: number;
   recurrence?: string;
   status: string;
@@ -126,12 +173,25 @@ interface Booking {
 
 export default function App() {
   const [currentTab, setCurrentTab] = useState<'home' | 'catalog' | 'favorites' | 'bookings' | 'safety' | 'call' | 'admin'>('home');
+  const [tabAnimClass, setTabAnimClass] = useState<'tab-enter-fade' | 'tab-enter-forward' | 'tab-enter-backward'>('tab-enter-fade');
   const [professionals, setProfessionals] = useState<Professional[]>([]);
   const [departments, setDepartments] = useState<any[]>([]);
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [favorites, setFavorites] = useState<string[]>([]);
+  const [favoriteProfessionals, setFavoriteProfessionals] = useState<FavoriteProfessional[]>([]);
   const [selectedDept, setSelectedDept] = useState('all');
-  const [selectedLanguage, setSelectedLanguage] = useState('all');
+  const [selectedGender, setSelectedGender] = useState<'all' | 'female' | 'male'>('all');
+  const [selectedOnlineStatus, setSelectedOnlineStatus] = useState<'all' | 'online' | 'offline'>('all');
+  const [selectedPeriod, setSelectedPeriod] = useState<'all' | 'morning' | 'afternoon' | 'evening'>('all');
+  const [selectedAgeRange, setSelectedAgeRange] = useState<'all' | '20-30' | '30-45' | '45+'>('all');
+  const [selectedThemes, setSelectedThemes] = useState<string[]>([]);
+  const [userCoords, setUserCoords] = useState<{ lat: number; lng: number; label: string; source: 'gps' | 'city' } | null>(null);
+  const [geoLoading, setGeoLoading] = useState(false);
+  const [geoError, setGeoError] = useState('');
+  const [maxRadiusKm, setMaxRadiusKm] = useState<number>(0);
+  const [selectedLanguages, setSelectedLanguages] = useState<string[]>([]);
+  const [languageMatchMode, setLanguageMatchMode] = useState<'all' | 'any'>('all');
+  const [bilingualOnly, setBilingualOnly] = useState(false);
   const [selectedIbgeCode, setSelectedIbgeCode] = useState('all');
   const [cities, setCities] = useState<any[]>([]);
   const [cityPickerOpen, setCityPickerOpen] = useState(false);
@@ -143,13 +203,23 @@ export default function App() {
   const [maxPrice, setMaxPrice] = useState<number>(500);
   const [searchQuery, setSearchQuery] = useState('');
   const [loading, setLoading] = useState(true);
+  const [catalogLoading, setCatalogLoading] = useState(true);
+  const [allCatalogProfessionals, setAllCatalogProfessionals] = useState<Professional[]>([]);
+  const catalogReqIdRef = React.useRef(0);
+  const catalogMountedRef = React.useRef(false);
 
   // Theme & Currency State
   const [isDarkMode, setIsDarkMode] = useState(false);
   const [currency, setCurrency] = useState<CurrencyCode>('BRL');
+  const [bannerImgError, setBannerImgError] = useState(false);
   const [justFavoritedId, setJustFavoritedId] = useState<string | null>(null);
   const [gmvChartType, setGmvChartType] = useState<'area' | 'bar'>('area');
   const [gmvTimeframe, setGmvTimeframe] = useState<'6m' | '12m'>('12m');
+
+  // Side-by-Side Comparison State (up to 3 professionals)
+  const [compareIds, setCompareIds] = useState<string[]>([]);
+  const [compareModalOpen, setCompareModalOpen] = useState(false);
+  const [compareNotice, setCompareNotice] = useState('');
 
   // Auth State
   const [currentUser, setCurrentUser] = useState<any>(null);
@@ -170,6 +240,9 @@ export default function App() {
   const [bookingSuccess, setBookingSuccess] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState('pix');
   const [pixKeyInput, setPixKeyInput] = useState('');
+  const [bookingTipMode, setBookingTipMode] = useState<'none' | 'percent_10' | 'percent_15' | 'percent_20' | 'custom'>('none');
+  const [bookingCustomTip, setBookingCustomTip] = useState('');
+  const [availabilityRefreshKey, setAvailabilityRefreshKey] = useState(0);
 
   // Review Modal State
   const [reviewModalBooking, setReviewModalBooking] = useState<Booking | null>(null);
@@ -187,6 +260,12 @@ export default function App() {
   const [supportOpen, setSupportOpen] = useState(false);
   const [supportMessages, setSupportMessages] = useState<any[]>([]);
   const [supportInput, setSupportInput] = useState('');
+
+  // Quick Pre-Booking Chat Modal State
+  const [chatProf, setChatProf] = useState<ChatTargetProfessional | null>(null);
+  const [userHistoryOpen, setUserHistoryOpen] = useState(false);
+  const [userModalTab, setUserModalTab] = useState<'history' | 'transactions'>('history');
+  const callStartedAtRef = React.useRef<number | null>(null);
 
   // Admin Data
   const [adminStats, setAdminStats] = useState<any>(null);
@@ -229,6 +308,24 @@ export default function App() {
   const cachedSelectedProf = useCachedModalValue(selectedProf);
   const cachedAuthModal = useCachedModalValue(authModal);
   const cachedProfileDetails = useCachedModalValue(selectedProfileDetails);
+
+  useEffect(() => {
+    setBookingTipMode('none');
+    setBookingCustomTip('');
+  }, [selectedProf?.id]);
+
+  const computeBookingTipBRL = (baseBRL: number) => {
+    if (bookingTipMode === 'percent_10') return Number((baseBRL * 0.1).toFixed(2));
+    if (bookingTipMode === 'percent_15') return Number((baseBRL * 0.15).toFixed(2));
+    if (bookingTipMode === 'percent_20') return Number((baseBRL * 0.2).toFixed(2));
+    if (bookingTipMode === 'custom') {
+      const raw = parseFloat(bookingCustomTip.replace(',', '.'));
+      if (!Number.isFinite(raw) || raw <= 0) return 0;
+      const inBRL = raw * CURRENCY_CONFIG[currency].rate;
+      return Number(Math.min(10000, inBRL).toFixed(2));
+    }
+    return 0;
+  };
 
   useEffect(() => {
     const handleOnline = () => setIsOnline(true);
@@ -274,11 +371,86 @@ export default function App() {
     }
   };
 
+  const navigateTab = (nextTab: typeof currentTab) => {
+    if (nextTab === currentTab) return;
+    const currIdx = TAB_ORDER.indexOf(currentTab);
+    const nextIdx = TAB_ORDER.indexOf(nextTab);
+    setTabAnimClass(nextIdx > currIdx ? 'tab-enter-forward' : 'tab-enter-backward');
+    setCurrentTab(nextTab);
+    if (typeof window !== 'undefined' && window.scrollY > 120) {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
+
+  const buildProfessionalsUrl = () => {
+    const params = new URLSearchParams();
+    if (selectedDept && selectedDept !== 'all') params.set('department', selectedDept);
+    if (selectedGender && selectedGender !== 'all') params.set('gender', selectedGender);
+    if (selectedOnlineStatus && selectedOnlineStatus !== 'all') params.set('status', selectedOnlineStatus);
+    if (selectedPeriod && selectedPeriod !== 'all') params.set('period', selectedPeriod);
+    if (selectedAgeRange && selectedAgeRange !== 'all') params.set('ageRange', selectedAgeRange);
+    if (selectedThemes.length > 0) params.set('themes', selectedThemes.join(','));
+    if (selectedLanguages.length > 0) {
+      params.set('languages', selectedLanguages.join(','));
+      params.set('languageMode', languageMatchMode);
+    }
+    if (bilingualOnly) params.set('bilingualOnly', 'true');
+    if (selectedIbgeCode && selectedIbgeCode !== 'all') params.set('ibgeCode', selectedIbgeCode);
+    if (userCoords) {
+      params.set('userLat', String(userCoords.lat));
+      params.set('userLng', String(userCoords.lng));
+      if (maxRadiusKm > 0) params.set('maxRadiusKm', String(maxRadiusKm));
+    }
+    if (searchQuery.trim()) params.set('search', searchQuery.trim());
+    const qs = params.toString();
+    return qs ? `/api/professionals?${qs}` : '/api/professionals';
+  };
+
+  const handleUseCurrentLocation = () => {
+    setGeoError('');
+    if (typeof navigator === 'undefined' || !navigator.geolocation) {
+      setGeoError('Geolocalização não disponível neste navegador. Escolha uma cidade de referência abaixo.');
+      return;
+    }
+    setGeoLoading(true);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setUserCoords({
+          lat: Number(pos.coords.latitude.toFixed(5)),
+          lng: Number(pos.coords.longitude.toFixed(5)),
+          label: 'Sua localização atual (GPS)',
+          source: 'gps'
+        });
+        setGeoLoading(false);
+      },
+      () => {
+        setGeoLoading(false);
+        setGeoError('Permissão de GPS negada ou indisponível. Selecione uma cidade de referência abaixo para calcular o raio em km.');
+      },
+      { enableHighAccuracy: false, timeout: 6000, maximumAge: 60000 }
+    );
+  };
+
+  const handleSelectReferenceCity = (city: any) => {
+    const lat = Number(city?.latitude);
+    const lng = Number(city?.longitude);
+    if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
+    setGeoError('');
+    setUserCoords({
+      lat,
+      lng,
+      label: `${city.name}, ${city.state}`,
+      source: 'city'
+    });
+  };
+
   const fetchAllData = async () => {
     try {
       setLoading(true);
-      const [profRes, deptRes, bookRes, favRes, statsRes, usersRes, ledgerRes, auditRes, citiesRes, subsRes] = await Promise.all([
-        fetch(`/api/professionals?department=${selectedDept}&language=${selectedLanguage}&ibgeCode=${selectedIbgeCode}`).then(r => r.json()),
+      setCatalogLoading(true);
+      const [profRes, allProfRes, deptRes, bookRes, favRes, statsRes, usersRes, ledgerRes, auditRes, citiesRes, subsRes] = await Promise.all([
+        fetch(buildProfessionalsUrl()).then(r => r.json()),
+        fetch('/api/professionals').then(r => r.json()),
         fetch('/api/departments').then(r => r.json()),
         fetch('/api/bookings').then(r => r.json()),
         fetch('/api/favorites').then(r => r.json()),
@@ -290,9 +462,12 @@ export default function App() {
         fetch('/api/subscriptions').then(r => r.json()).catch(() => [])
       ]);
       setProfessionals(profRes);
+      setAllCatalogProfessionals(Array.isArray(allProfRes) ? allProfRes : []);
       setDepartments(deptRes);
       setBookings(bookRes);
-      setFavorites(favRes.map((p: Professional) => p.id));
+      const favList = Array.isArray(favRes) ? favRes : [];
+      setFavoriteProfessionals(favList);
+      setFavorites(favList.map((p: Professional) => p.id));
       setAdminStats(statsRes);
       setAdminUsers(usersRes);
       setAdminLedger(ledgerRes);
@@ -303,6 +478,7 @@ export default function App() {
       console.error('Erro ao sincronizar com API:', err);
     } finally {
       setLoading(false);
+      setCatalogLoading(false);
     }
   };
 
@@ -340,8 +516,39 @@ export default function App() {
   };
 
   useEffect(() => {
-    fetchAllData();
-  }, [selectedDept, selectedLanguage, selectedIbgeCode]);
+    if (!catalogMountedRef.current) {
+      catalogMountedRef.current = true;
+      return;
+    }
+
+    setCatalogLoading(true);
+    const reqId = ++catalogReqIdRef.current;
+    const delay = searchQuery.trim() ? 240 : 80;
+
+    const timer = setTimeout(async () => {
+      const startedAt = Date.now();
+      try {
+        const res = await fetch(buildProfessionalsUrl());
+        const data = await res.json();
+        const elapsed = Date.now() - startedAt;
+        const minShimmerMs = 260;
+        if (elapsed < minShimmerMs) {
+          await new Promise((resolve) => setTimeout(resolve, minShimmerMs - elapsed));
+        }
+        if (reqId === catalogReqIdRef.current) {
+          setProfessionals(Array.isArray(data) ? data : []);
+          setCatalogLoading(false);
+        }
+      } catch (err) {
+        console.error('Erro ao filtrar catálogo:', err);
+        if (reqId === catalogReqIdRef.current) {
+          setCatalogLoading(false);
+        }
+      }
+    }, delay);
+
+    return () => clearTimeout(timer);
+  }, [selectedDept, selectedGender, selectedOnlineStatus, selectedPeriod, selectedAgeRange, selectedThemes, selectedLanguages, languageMatchMode, bilingualOnly, selectedIbgeCode, userCoords, maxRadiusKm, searchQuery]);
 
   const toggleFavorite = async (profId: string, e: React.MouseEvent) => {
     e.stopPropagation();
@@ -359,29 +566,48 @@ export default function App() {
       const data = await res.json();
       if (res.ok) {
         setFavorites(data.favorites);
+        fetch('/api/favorites')
+          .then((r) => r.json())
+          .then((list) => {
+            if (Array.isArray(list)) setFavoriteProfessionals(list);
+          })
+          .catch(() => {});
         if (data.status === 'added' || willAdd) {
           setJustFavoritedId(profId);
           setTimeout(() => {
             setJustFavoritedId((prev) => (prev === profId ? null : prev));
-          }, 650);
+          }, 1450);
           confetti({
-            particleCount: 40,
-            spread: 68,
-            startVelocity: 24,
+            particleCount: 44,
+            spread: 74,
+            startVelocity: 25,
             scalar: 0.85,
-            ticks: 90,
+            ticks: 95,
             origin: { x: originX, y: originY },
             colors: ['#A65B45', '#E8BFA7', '#435B50', '#F5EFE6', '#F59E0B'],
             disableForReducedMotion: true
           });
           confetti({
-            particleCount: 16,
-            spread: 110,
-            startVelocity: 15,
-            scalar: 0.65,
-            ticks: 70,
+            particleCount: 20,
+            spread: 118,
+            startVelocity: 17,
+            scalar: 0.72,
+            ticks: 80,
             origin: { x: originX, y: originY },
-            colors: ['#A65B45', '#E8BFA7', '#F43F5E'],
+            colors: ['#A65B45', '#E8BFA7', '#F43F5E', '#F59E0B'],
+            shapes: ['circle', 'star'],
+            disableForReducedMotion: true
+          });
+          confetti({
+            particleCount: 14,
+            spread: 145,
+            startVelocity: 11,
+            gravity: 0.55,
+            scalar: 0.55,
+            ticks: 68,
+            origin: { x: originX, y: originY },
+            colors: ['#F59E0B', '#FDE68A', '#F43F5E'],
+            shapes: ['star'],
             disableForReducedMotion: true
           });
         }
@@ -389,6 +615,73 @@ export default function App() {
     } catch (err) {
       console.error(err);
     }
+  };
+
+  const handleClearAllFavorites = async () => {
+    try {
+      const res = await fetch('/api/favorites/clear', { method: 'POST' });
+      if (res.ok) {
+        setFavorites([]);
+        setFavoriteProfessionals([]);
+      }
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  const handleSaveFavoriteNote = async (profId: string, note: string) => {
+    try {
+      const res = await fetch(`/api/favorites/${profId}/note`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ note })
+      });
+      const data = await res.json();
+      if (res.ok) {
+        setFavoriteProfessionals((prev) =>
+          prev.map((p) => (p.id === profId ? { ...p, favoriteNote: data.note } : p))
+        );
+      }
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  const handleCompareAllFavorites = () => {
+    if (favoriteProfessionals.length < 2) return;
+    setCompareIds(favoriteProfessionals.slice(0, 3).map((p) => p.id));
+    setCompareNotice('');
+    setCompareModalOpen(true);
+  };
+
+  const handleQuickBook = (
+    prof: FavoriteProfessional,
+    date: string,
+    time: string,
+    hours: number
+  ) => {
+    setBookingDate(date);
+    setBookingTime(time);
+    setBookingHours(hours);
+    setBookingError('');
+    setSelectedProf(prof);
+  };
+
+  const toggleCompare = (profId: string, e?: React.MouseEvent) => {
+    if (e) e.stopPropagation();
+    setCompareIds((prev) => {
+      if (prev.includes(profId)) {
+        setCompareNotice('');
+        return prev.filter((id) => id !== profId);
+      }
+      if (prev.length >= 3) {
+        setCompareNotice('Você pode comparar no máximo 3 profissionais simultaneamente.');
+        setTimeout(() => setCompareNotice(''), 3200);
+        return prev;
+      }
+      setCompareNotice('');
+      return [...prev, profId];
+    });
   };
 
   const handleLogin = async (e: React.FormEvent) => {
@@ -446,12 +739,17 @@ export default function App() {
     setBookingError('');
 
     try {
+      const baseAmountBRL = selectedProf.hourlyRate * bookingHours;
+      const tipAmountBRL = computeBookingTipBRL(baseAmountBRL);
+      const totalWithTipBRL = Number((baseAmountBRL + tipAmountBRL).toFixed(2));
+
       await fetch('/api/payments/checkout', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           paymentMethod,
-          amount: selectedProf.hourlyRate * bookingHours
+          amount: totalWithTipBRL,
+          tipAmount: tipAmountBRL
         })
       });
 
@@ -464,6 +762,7 @@ export default function App() {
           date: bookingDate,
           time: bookingTime,
           durationHours: bookingHours,
+          tipAmount: tipAmountBRL,
           recurrence: bookingRecurrence,
           paymentMethod,
           pixKey: pixKeyInput,
@@ -476,6 +775,7 @@ export default function App() {
       if (res.ok) {
         setBookings([data, ...bookings]);
         setBookingSuccess(true);
+        setAvailabilityRefreshKey((k) => k + 1);
         if (paymentMethod === 'pix_recorrente' || bookingRecurrence !== 'none') {
           sendBrowserNotification('Pix Automático Agendado!', `Sua assinatura recorrente com ${selectedProf.name} foi autorizada com sucesso via Pix Recorrente.`);
         } else {
@@ -484,7 +784,7 @@ export default function App() {
         setTimeout(() => {
           setBookingSuccess(false);
           setSelectedProf(null);
-          setCurrentTab('bookings');
+          navigateTab('bookings');
           fetchAllData();
         }, 1500);
       } else {
@@ -535,8 +835,9 @@ export default function App() {
       });
       const data = await res.json();
       if (res.ok) {
+        callStartedAtRef.current = Date.now();
         setActiveCallRoom(data);
-        setCurrentTab('call');
+        navigateTab('call');
         setCallMessages([
           { sender: 'Sistema', text: 'Sala segura conectada via LiveKit (Token emitido com segurança no backend). Sem gravação ativa.', time: new Date().toLocaleTimeString() }
         ]);
@@ -545,6 +846,26 @@ export default function App() {
     } catch (err) {
       console.error(err);
     }
+  };
+
+  const leaveLiveKitCall = async () => {
+    const interactionId = activeCallRoom?.interactionId;
+    const elapsedMinutes = callStartedAtRef.current
+      ? Math.max(1, Math.round((Date.now() - callStartedAtRef.current) / 60000))
+      : 1;
+    callStartedAtRef.current = null;
+    if (interactionId) {
+      try {
+        await fetch(`/api/interactions/${interactionId}/complete`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ durationMinutes: elapsedMinutes })
+        });
+      } catch (err) {
+        console.error(err);
+      }
+    }
+    navigateTab('bookings');
   };
 
   const exportLedgerPDF = () => {
@@ -662,7 +983,30 @@ export default function App() {
     return matchesIbge && matchesPrice && matchesQuery;
   });
 
-  const favoriteProfessionalsList = professionals.filter(p => favorites.includes(p.id));
+  const languageOptions = React.useMemo<LanguageOption[]>(() => {
+    const baseMeta: { name: string; code: string; nativeLabel: string }[] = [
+      { name: 'Português', code: 'PT', nativeLabel: 'Português' },
+      { name: 'Inglês', code: 'EN', nativeLabel: 'English' },
+      { name: 'Espanhol', code: 'ES', nativeLabel: 'Español' },
+      { name: 'Francês', code: 'FR', nativeLabel: 'Français' },
+      { name: 'Alemão', code: 'DE', nativeLabel: 'Deutsch' }
+    ];
+    const source = allCatalogProfessionals.length > 0 ? allCatalogProfessionals : professionals;
+    return baseMeta.map((item) => ({
+      ...item,
+      count: source.filter((p) => p.languages.includes(item.name)).length
+    }));
+  }, [allCatalogProfessionals, professionals]);
+
+  const allKnownProfessionals = React.useMemo(() => {
+    const map = new Map<string, Professional>();
+    allCatalogProfessionals.forEach((p) => map.set(p.id, p));
+    professionals.forEach((p) => map.set(p.id, p));
+    favoriteProfessionals.forEach((p) => {
+      if (!map.has(p.id)) map.set(p.id, p);
+    });
+    return Array.from(map.values());
+  }, [allCatalogProfessionals, professionals, favoriteProfessionals]);
 
   return (
     <div className="min-h-screen bg-[#F5EFE6] dark:bg-[#1A2621] text-[#263B32] dark:text-[#E8BFA7] flex flex-col font-sans transition-colors relative">
@@ -676,7 +1020,7 @@ export default function App() {
       {/* Top Bar Contract */}
       <header className="sticky top-0 z-40 bg-[#F5EFE6]/95 dark:bg-[#1A2621]/95 backdrop-blur-md border-b border-[#263B32]/10 dark:border-white/10 px-6 py-3.5 flex items-center justify-between gap-8 transition-colors">
         <button
-          onClick={() => setCurrentTab('home')}
+          onClick={() => navigateTab('home')}
           className="text-xl font-bold tracking-tight text-[#263B32] dark:text-white whitespace-nowrap shrink-0 flex items-center gap-2.5 text-left group"
         >
           <img
@@ -692,51 +1036,65 @@ export default function App() {
         </button>
 
         <nav className="hidden lg:flex items-center gap-6 text-sm font-medium text-[#263B32]/80 dark:text-[#E8BFA7]/80">
-          <button onClick={() => setCurrentTab('home')} className={`hover:text-[#A65B45] dark:hover:text-white transition whitespace-nowrap ${currentTab === 'home' ? 'text-[#A65B45] dark:text-white font-semibold' : ''}`}>
+          <button
+            onClick={() => navigateTab('home')}
+            className={`relative py-1.5 hover:text-[#A65B45] dark:hover:text-white transition-colors whitespace-nowrap after:content-[''] after:absolute after:left-0 after:right-0 after:bottom-0 after:h-0.5 after:rounded-full after:bg-[#A65B45] after:transition-transform after:duration-200 ${
+              currentTab === 'home' ? 'text-[#A65B45] dark:text-white font-semibold after:scale-x-100' : 'after:scale-x-0'
+            }`}
+          >
             Início
           </button>
-          <button onClick={() => setCurrentTab('catalog')} className={`hover:text-[#A65B45] dark:hover:text-white transition whitespace-nowrap ${currentTab === 'catalog' ? 'text-[#A65B45] dark:text-white font-semibold' : ''}`}>
+          <button
+            onClick={() => navigateTab('catalog')}
+            className={`relative py-1.5 hover:text-[#A65B45] dark:hover:text-white transition-colors whitespace-nowrap after:content-[''] after:absolute after:left-0 after:right-0 after:bottom-0 after:h-0.5 after:rounded-full after:bg-[#A65B45] after:transition-transform after:duration-200 ${
+              currentTab === 'catalog' ? 'text-[#A65B45] dark:text-white font-semibold after:scale-x-100' : 'after:scale-x-0'
+            }`}
+          >
             Categorias & Catálogo
           </button>
-          <button onClick={() => setCurrentTab('favorites')} className={`hover:text-[#A65B45] dark:hover:text-white transition whitespace-nowrap flex items-center gap-1 ${currentTab === 'favorites' ? 'text-[#A65B45] dark:text-white font-semibold' : ''}`}>
+          <button
+            onClick={() => navigateTab('favorites')}
+            className={`relative py-1.5 hover:text-[#A65B45] dark:hover:text-white transition-colors whitespace-nowrap flex items-center gap-1 after:content-[''] after:absolute after:left-0 after:right-0 after:bottom-0 after:h-0.5 after:rounded-full after:bg-[#A65B45] after:transition-transform after:duration-200 ${
+              currentTab === 'favorites' ? 'text-[#A65B45] dark:text-white font-semibold after:scale-x-100' : 'after:scale-x-0'
+            }`}
+          >
             <Heart className="w-3.5 h-3.5 fill-[#A65B45] text-[#A65B45]" /> Favoritos ({favorites.length})
           </button>
-          <button onClick={() => setCurrentTab('bookings')} className={`hover:text-[#A65B45] dark:hover:text-white transition whitespace-nowrap ${currentTab === 'bookings' ? 'text-[#A65B45] dark:text-white font-semibold' : ''}`}>
+          <button
+            onClick={() => navigateTab('bookings')}
+            className={`relative py-1.5 hover:text-[#A65B45] dark:hover:text-white transition-colors whitespace-nowrap after:content-[''] after:absolute after:left-0 after:right-0 after:bottom-0 after:h-0.5 after:rounded-full after:bg-[#A65B45] after:transition-transform after:duration-200 ${
+              currentTab === 'bookings' ? 'text-[#A65B45] dark:text-white font-semibold after:scale-x-100' : 'after:scale-x-0'
+            }`}
+          >
             Minhas Reservas
           </button>
-          <button onClick={() => setCurrentTab('safety')} className={`hover:text-[#A65B45] dark:hover:text-white transition whitespace-nowrap ${currentTab === 'safety' ? 'text-[#A65B45] dark:text-white font-semibold' : ''}`}>
+          <button
+            onClick={() => navigateTab('safety')}
+            className={`relative py-1.5 hover:text-[#A65B45] dark:hover:text-white transition-colors whitespace-nowrap after:content-[''] after:absolute after:left-0 after:right-0 after:bottom-0 after:h-0.5 after:rounded-full after:bg-[#A65B45] after:transition-transform after:duration-200 ${
+              currentTab === 'safety' ? 'text-[#A65B45] dark:text-white font-semibold after:scale-x-100' : 'after:scale-x-0'
+            }`}
+          >
             Segurança & LGPD
           </button>
           {currentUser?.role === 'admin' && (
-            <button onClick={() => setCurrentTab('admin')} className={`hover:text-[#A65B45] dark:hover:text-white transition whitespace-nowrap flex items-center gap-1 text-[#A65B45] dark:text-white ${currentTab === 'admin' ? 'font-semibold' : ''}`}>
+            <button
+              onClick={() => navigateTab('admin')}
+              className={`relative py-1.5 hover:text-[#A65B45] dark:hover:text-white transition-colors whitespace-nowrap flex items-center gap-1 text-[#A65B45] dark:text-white after:content-[''] after:absolute after:left-0 after:right-0 after:bottom-0 after:h-0.5 after:rounded-full after:bg-[#A65B45] after:transition-transform after:duration-200 ${
+                currentTab === 'admin' ? 'font-semibold after:scale-x-100' : 'after:scale-x-0'
+              }`}
+            >
               <Shield className="w-3.5 h-3.5" /> Painel Admin
             </button>
           )}
         </nav>
 
         <div className="flex items-center gap-2.5 shrink-0">
-          {/* Integrated International Currency Switcher */}
-          <div
-            className="flex items-center gap-1 bg-[#263B32]/8 dark:bg-white/10 p-1 rounded-xl border border-[#263B32]/10 dark:border-white/10"
-            title="Conversor de Moeda para Clientes Internacionais"
-          >
-            <Coins className="w-3.5 h-3.5 text-[#A65B45] dark:text-[#E8BFA7] ml-1.5 hidden sm:block" />
-            {(['BRL', 'USD', 'EUR'] as CurrencyCode[]).map((code) => (
-              <button
-                key={code}
-                type="button"
-                onClick={() => setCurrency(code)}
-                className={`px-2 py-1 rounded-lg text-[11px] font-semibold transition-all ${
-                  currency === code
-                    ? 'bg-[#A65B45] text-white shadow-xs'
-                    : 'text-[#263B32]/75 dark:text-gray-300 hover:text-[#A65B45] dark:hover:text-white'
-                }`}
-              >
-                <span className="hidden md:inline mr-1">{CURRENCY_CONFIG[code].flag}</span>
-                {code}
-              </button>
-            ))}
-          </div>
+          {/* Integrated International Currency Switcher & Oscillation Chart */}
+          <CurrencyConverter
+            currency={currency}
+            onChangeCurrency={setCurrency}
+            isDarkMode={isDarkMode}
+          />
 
           <button
             onClick={toggleDarkMode}
@@ -749,15 +1107,43 @@ export default function App() {
           <PWAInstallButton />
 
           {currentUser ? (
-            <div className="flex items-center gap-3">
-              <span className="text-xs font-medium text-[#263B32] dark:text-white hidden sm:inline">Olá, {currentUser.name}</span>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setUserModalTab('history');
+                  setUserHistoryOpen(true);
+                }}
+                className="px-2.5 py-1.5 rounded-xl bg-[#263B32]/8 dark:bg-white/10 hover:bg-[#263B32]/15 dark:hover:bg-white/20 text-xs font-medium text-[#263B32] dark:text-white transition flex items-center gap-1.5 whitespace-nowrap"
+                title="Abrir perfil e histórico detalhado de interações e chamadas"
+              >
+                <User className="w-3.5 h-3.5 text-[#A65B45] dark:text-[#E8BFA7] shrink-0" />
+                <span className="hidden sm:inline">{currentUser.name}</span>
+                <MemberTierSeal
+                  tier={(currentUser.membershipTier as MembershipTier) || 'founding'}
+                  compact
+                />
+              </button>
               <button onClick={() => setCurrentUser(null)} className="p-2 text-[#A65B45] hover:bg-[#A65B45]/10 rounded-lg" title="Sair">
                 <LogOut className="w-4 h-4" />
               </button>
             </div>
           ) : (
             <div className="flex items-center gap-2">
-              <button onClick={() => setAuthModal('login')} className="px-3 py-2 text-xs font-medium text-[#263B32] dark:text-white hover:bg-[#263B32]/5 dark:hover:bg-white/10 rounded-lg whitespace-nowrap">
+              <button
+                type="button"
+                onClick={() => {
+                  setUserModalTab('history');
+                  setUserHistoryOpen(true);
+                }}
+                className="px-2 py-1.5 rounded-xl bg-[#263B32]/8 dark:bg-white/10 text-[#263B32] dark:text-white hover:bg-[#263B32]/15 dark:hover:bg-white/20 transition flex items-center gap-1.5 whitespace-nowrap"
+                title="Meu Perfil · Membro Fundador e Histórico de Interações"
+                aria-label="Abrir perfil Membro Fundador e histórico de interações e chamadas"
+              >
+                <MemberTierSeal tier="founding" compact />
+                <History className="w-4 h-4 shrink-0" />
+              </button>
+              <button onClick={() => setAuthModal('login')} className="px-3 py-2 text-xs font-medium text-[#263B32] dark:text-white hover:bg-[#263B32]/5 dark:hover:bg-white/10 rounded-lg whitespace-nowrap hidden sm:inline-flex">
                 Entrar
               </button>
               <button onClick={() => setAuthModal('register_client')} className="px-4 py-2 text-xs font-medium text-white bg-[#A65B45] rounded-lg hover:bg-[#A65B45]/90 transition whitespace-nowrap shadow-sm">
@@ -765,21 +1151,101 @@ export default function App() {
               </button>
             </div>
           )}
+
+          <button
+            type="button"
+            onClick={() => setMobileMenuOpen((prev) => !prev)}
+            className="lg:hidden p-2 rounded-xl bg-[#263B32]/10 dark:bg-white/10 text-[#263B32] dark:text-white hover:bg-[#263B32]/20 transition"
+            aria-label="Abrir menu de navegação"
+          >
+            {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+          </button>
         </div>
       </header>
 
+      {mobileMenuOpen && (
+        <div className="lg:hidden sticky top-[65px] z-30 bg-[#F5EFE6]/98 dark:bg-[#1A2621]/98 backdrop-blur-md border-b border-[#263B32]/10 dark:border-white/10 px-6 py-3 flex flex-wrap gap-2 shadow-sm">
+          {[
+            { id: 'home', label: 'Início' },
+            { id: 'catalog', label: 'Catálogo' },
+            { id: 'favorites', label: `Favoritos (${favorites.length})` },
+            { id: 'bookings', label: 'Reservas' },
+            { id: 'safety', label: 'Segurança' },
+            ...(currentUser?.role === 'admin' ? [{ id: 'admin', label: 'Painel Admin' }] : [])
+          ].map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => {
+                navigateTab(item.id as any);
+                setMobileMenuOpen(false);
+              }}
+              className={`px-3 py-1.5 rounded-lg text-xs font-medium transition flex items-center gap-1.5 ${
+                currentTab === item.id
+                  ? 'bg-[#A65B45] text-white'
+                  : 'bg-white/80 dark:bg-[#263B32] text-[#263B32] dark:text-[#E8BFA7]'
+              }`}
+            >
+              {item.id === 'favorites' && (
+                <Heart className={`w-3.5 h-3.5 ${currentTab === 'favorites' ? 'fill-white text-white' : 'fill-[#A65B45] text-[#A65B45]'}`} />
+              )}
+              {item.label}
+            </button>
+          ))}
+        </div>
+      )}
+
       {/* Main Content */}
-      <main className="flex-1">
+      <main className="flex-1 overflow-x-hidden">
+        <div key={currentTab} className={tabAnimClass}>
         {currentTab === 'home' && (
           <div>
             <section className="px-6 lg:px-16 pt-8 pb-4 max-w-7xl mx-auto">
-              <div className="relative rounded-3xl overflow-hidden shadow-2xl border border-[#263B32]/15 dark:border-white/10 bg-white dark:bg-[#263B32]">
-                <img
-                  src="/assets/aistudio/La_os__Conectando_Pessoas_e_Momentos_c1bc36a8.png"
-                  alt="Banner Oficial Laços"
-                  className="w-full h-auto object-cover max-h-[550px]"
-                  referrerPolicy="no-referrer"
+              <div className="relative rounded-3xl overflow-hidden shadow-xl border border-[#263B32]/15 dark:border-white/10 bg-[#263B32] min-h-[340px] sm:min-h-[420px] lg:aspect-video lg:max-h-[540px] w-full flex flex-col justify-end">
+                {!bannerImgError ? (
+                  <img
+                    src={festiveBannerImg}
+                    alt="Banner promocional festivo Laços destacando encontros e amizades no Brasil"
+                    className="absolute inset-0 w-full h-full object-cover object-center"
+                    referrerPolicy="no-referrer"
+                    onError={() => setBannerImgError(true)}
+                  />
+                ) : (
+                  <div className="absolute inset-0 w-full h-full bg-gradient-to-br from-[#263B32] via-[#435B50] to-[#A65B45] flex items-center justify-center">
+                    <Users className="w-16 h-16 text-[#E8BFA7]/40" />
+                  </div>
+                )}
+                <div
+                  aria-hidden="true"
+                  className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/45 to-black/15"
                 />
+                <div className="relative z-10 p-6 sm:p-8 lg:p-10 flex flex-col lg:flex-row lg:items-end justify-between gap-5 text-white">
+                  <div className="max-w-2xl space-y-2">
+                    <p className="text-xs sm:text-sm font-medium text-[#E8BFA7] tracking-wide">
+                      Temporada Festiva · Encontros &amp; Amizades no Brasil
+                    </p>
+                    <h2 className="text-2xl sm:text-3xl lg:text-4xl font-serif font-bold leading-tight text-balance">
+                      Brinde às conexões reais em todo o Brasil.
+                    </h2>
+                    <p className="text-sm sm:text-base text-white/85 leading-relaxed max-w-xl">
+                      De jantares especiais a passeios culturais e celebrações entre amigos, encontre companhia verificada para viver momentos inesquecíveis.
+                    </p>
+                  </div>
+                  <div className="shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedDept('social');
+                        navigateTab('catalog');
+                      }}
+                      className="px-5 py-3 bg-[#A65B45] hover:bg-[#b8674f] text-white text-sm font-semibold rounded-xl transition shadow-lg inline-flex items-center gap-2 whitespace-nowrap shrink-0"
+                    >
+                      <Users className="w-4 h-4" />
+                      Explorar Encontros no Catálogo
+                      <ChevronRight className="w-4 h-4" />
+                    </button>
+                  </div>
+                </div>
               </div>
             </section>
 
@@ -796,7 +1262,7 @@ export default function App() {
                   Conecte-se com segurança a profissionais verificados para conversas estimulantes, companhia em eventos, passeios culturais e representação familiar com total sigilo.
                 </p>
                 <div className="flex flex-wrap items-center gap-4 pt-2">
-                  <button onClick={() => setCurrentTab('catalog')} className="px-6 py-3 bg-[#A65B45] text-white font-medium rounded-xl hover:bg-[#A65B45]/90 transition shadow-md flex items-center gap-2">
+                  <button onClick={() => navigateTab('catalog')} className="px-6 py-3 bg-[#A65B45] text-white font-medium rounded-xl hover:bg-[#A65B45]/90 transition shadow-md flex items-center gap-2">
                     <Search className="w-4 h-4" /> Explorar as 6 Categorias
                   </button>
                   <button onClick={() => setAuthModal('register_prof')} className="px-6 py-3 bg-[#435B50]/10 dark:bg-white/10 text-[#435B50] dark:text-white font-medium rounded-xl hover:bg-[#435B50]/20 dark:hover:bg-white/20 transition flex items-center gap-2">
@@ -827,18 +1293,18 @@ export default function App() {
 
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                   {[
-                    { id: 'conversation', title: '01. Conversas por Áudio e Vídeo', desc: 'Trocas enriquecedoras, apoio amigável e escuta ativa com especialistas.', icon: MessageSquare, count: professionals.filter(p => p.department === 'conversation').length },
-                    { id: 'social', title: '02. Companhia Social e Encontros', desc: 'Acompanhamento elegante para jantares, cinema, teatro e eventos culturais.', icon: Users, count: professionals.filter(p => p.department === 'social').length },
-                    { id: 'friends', title: '03. Amigos para Passeios e Atividades', desc: 'Companhia para trilhas, museus, viagens curtas e prática de hobbies.', icon: Compass, count: professionals.filter(p => p.department === 'friends').length },
-                    { id: 'family', title: '04. Representação Familiar por Adultos', desc: 'Adultos qualificados para atuar como figuras parentais em reuniões e almoços.', icon: Home, count: professionals.filter(p => p.department === 'family').length },
-                    { id: 'events', title: '05. Convidados para Eventos', desc: 'Presença distinta para casamentos, festas, coquetéis e premiações.', icon: Calendar, count: professionals.filter(p => p.department === 'events').length },
-                    { id: 'corporate', title: '06. Companhia Corporativa', desc: 'Networking, acompanhamento em feiras e recepção de clientes com elegância.', icon: Briefcase, count: professionals.filter(p => p.department === 'corporate').length }
+                    { id: 'conversation', title: '01. Conversas por Áudio e Vídeo', desc: 'Trocas enriquecedoras, apoio amigável e escuta ativa com especialistas.', icon: MessageSquare, count: (allCatalogProfessionals.length > 0 ? allCatalogProfessionals : professionals).filter(p => p.department === 'conversation').length },
+                    { id: 'social', title: '02. Companhia Social e Encontros', desc: 'Acompanhamento elegante para jantares, cinema, teatro e eventos culturais.', icon: Users, count: (allCatalogProfessionals.length > 0 ? allCatalogProfessionals : professionals).filter(p => p.department === 'social').length },
+                    { id: 'friends', title: '03. Amigos para Passeios e Atividades', desc: 'Companhia para trilhas, museus, viagens curtas e prática de hobbies.', icon: Compass, count: (allCatalogProfessionals.length > 0 ? allCatalogProfessionals : professionals).filter(p => p.department === 'friends').length },
+                    { id: 'family', title: '04. Representação Familiar por Adultos', desc: 'Adultos qualificados para atuar como figuras parentais em reuniões e almoços.', icon: Home, count: (allCatalogProfessionals.length > 0 ? allCatalogProfessionals : professionals).filter(p => p.department === 'family').length },
+                    { id: 'events', title: '05. Convidados para Eventos', desc: 'Presença distinta para casamentos, festas, coquetéis e premiações.', icon: Calendar, count: (allCatalogProfessionals.length > 0 ? allCatalogProfessionals : professionals).filter(p => p.department === 'events').length },
+                    { id: 'corporate', title: '06. Companhia Corporativa', desc: 'Networking, acompanhamento em feiras e recepção de clientes com elegância.', icon: Briefcase, count: (allCatalogProfessionals.length > 0 ? allCatalogProfessionals : professionals).filter(p => p.department === 'corporate').length }
                   ].map(cat => {
                     const IconComponent = cat.icon;
                     return (
                       <div
                         key={cat.id}
-                        onClick={() => { setSelectedDept(cat.id); setCurrentTab('catalog'); }}
+                        onClick={() => { setSelectedDept(cat.id); navigateTab('catalog'); }}
                         className="bg-[#F5EFE6] dark:bg-[#1A2621] p-6 rounded-2xl border border-[#263B32]/10 dark:border-white/10 hover:border-[#A65B45] transition cursor-pointer group shadow-sm hover:shadow-md"
                       >
                         <div className="w-12 h-12 rounded-xl bg-[#A65B45]/10 dark:bg-white/10 text-[#A65B45] dark:text-[#E8BFA7] flex items-center justify-center mb-4 group-hover:bg-[#A65B45] group-hover:text-white transition">
@@ -866,84 +1332,476 @@ export default function App() {
               <p className="text-sm text-[#263B32]/70 dark:text-[#E8BFA7]/80 mt-1">Filtre por categoria oficial, idioma ou salve seus profissionais favoritos.</p>
             </div>
 
-            <div className="flex flex-col lg:flex-row gap-4 items-center justify-between mb-8 bg-white dark:bg-[#263B32] p-4 rounded-2xl border border-[#263B32]/10 dark:border-white/10 shadow-sm transition-colors">
-              <div className="relative w-full lg:w-80">
-                <Search className="absolute left-3.5 top-3 w-4 h-4 text-gray-400" />
-                <input
-                  type="text"
-                  placeholder="Pesquisar profissionais, cidades..."
-                  value={searchQuery}
-                  onChange={e => setSearchQuery(e.target.value)}
-                  className="w-full pl-10 pr-4 py-2 text-sm bg-[#F5EFE6] dark:bg-[#1A2621] text-[#263B32] dark:text-white rounded-xl border border-transparent focus:border-[#A65B45] focus:outline-none"
-                />
-              </div>
+            <div className="mb-8 bg-white dark:bg-[#263B32] p-4 rounded-2xl border border-[#263B32]/10 dark:border-white/10 shadow-sm transition-colors space-y-3.5">
+              {/* Row 1: Search, Gender Preference, IBGE City & Multi-Language Filter */}
+              <div className="flex flex-col xl:flex-row gap-3 items-stretch xl:items-center justify-between">
+                <div className="relative flex-1 min-w-[220px] xl:max-w-sm">
+                  <Search className="absolute left-3.5 top-3 w-4 h-4 text-gray-400" />
+                  <input
+                    type="text"
+                    placeholder="Pesquisar profissionais, cidades..."
+                    value={searchQuery}
+                    onChange={e => setSearchQuery(e.target.value)}
+                    className="w-full pl-10 pr-4 py-2 text-sm bg-[#F5EFE6] dark:bg-[#1A2621] text-[#263B32] dark:text-white rounded-xl border border-transparent focus:border-[#A65B45] focus:outline-none"
+                  />
+                </div>
 
-              <div className="flex items-center gap-2 overflow-x-auto w-full lg:w-auto pb-2 lg:pb-0">
-                <button
-                  onClick={() => setSelectedDept('all')}
-                  className={`px-3 py-1.5 text-xs font-medium rounded-lg whitespace-nowrap transition ${selectedDept === 'all' ? 'bg-[#A65B45] text-white' : 'bg-[#F5EFE6] dark:bg-[#1A2621] text-[#263B32] dark:text-[#E8BFA7]'}`}
-                >
-                  Todas as Categorias
-                </button>
-                {['conversation', 'social', 'friends', 'family', 'events', 'corporate'].map(dKey => (
-                  <button
-                    key={dKey}
-                    onClick={() => setSelectedDept(dKey)}
-                    className={`px-3 py-1.5 text-xs font-medium rounded-lg whitespace-nowrap transition ${selectedDept === dKey ? 'bg-[#A65B45] text-white' : 'bg-[#F5EFE6] dark:bg-[#1A2621] text-[#263B32] dark:text-[#E8BFA7]'}`}
+                <div className="flex items-center gap-2.5 flex-wrap justify-between xl:justify-end">
+                  {/* Preferred Gender Segmented Filter */}
+                  <div
+                    className="flex items-center gap-1 bg-[#F5EFE6] dark:bg-[#1A2621] p-1 rounded-xl border border-[#263B32]/15 dark:border-white/15"
+                    role="group"
+                    aria-label="Filtro por gênero de preferência"
                   >
-                    {dKey === 'conversation' ? 'Conversas' : dKey === 'social' ? 'Social' : dKey === 'friends' ? 'Amigos' : dKey === 'family' ? 'Família' : dKey === 'events' ? 'Eventos' : 'Corporativo'}
-                  </button>
-                ))}
-              </div>
+                    <span className="text-[11px] font-semibold text-[#263B32]/65 dark:text-[#E8BFA7]/75 px-2 hidden sm:inline whitespace-nowrap">
+                      Gênero:
+                    </span>
+                    {[
+                      { id: 'all', label: 'Todos' },
+                      { id: 'female', label: 'Feminino' },
+                      { id: 'male', label: 'Masculino' }
+                    ].map((opt) => {
+                      const source = allCatalogProfessionals.length > 0 ? allCatalogProfessionals : professionals;
+                      const count = opt.id === 'all'
+                        ? source.length
+                        : source.filter((p) => p.gender === opt.id).length;
+                      const active = selectedGender === opt.id;
+                      return (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          onClick={() => setSelectedGender(opt.id as 'all' | 'female' | 'male')}
+                          className={`px-2.5 py-1.5 rounded-lg text-xs font-medium transition whitespace-nowrap flex items-center gap-1 ${
+                            active
+                              ? 'bg-[#A65B45] text-white shadow-xs'
+                              : 'text-[#263B32] dark:text-[#E8BFA7] hover:text-[#A65B45] dark:hover:text-white'
+                          }`}
+                        >
+                          <span>{opt.label}</span>
+                          <span className={`text-[10px] tabular-nums ${active ? 'text-white/80' : 'text-gray-400'}`}>
+                            ({count})
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
 
-              <div className="flex items-center gap-3 w-full lg:w-auto justify-end flex-wrap">
-                {selectedIbgeCode === 'all' ? (
-                  <button
-                    onClick={() => setCityPickerOpen(true)}
-                    className="flex items-center gap-2 px-3.5 py-2 text-xs bg-[#F5EFE6] dark:bg-[#1A2621] text-[#263B32] dark:text-white rounded-xl border border-[#263B32]/20 dark:border-white/20 hover:border-[#A65B45] hover:bg-[#A65B45]/5 transition font-medium shadow-sm group"
-                    title="Abrir Seletor Visual de Cidades & Regiões"
-                  >
-                    <MapPin className="w-4 h-4 text-[#A65B45] dark:text-[#E8BFA7] group-hover:scale-110 transition-transform" />
-                    <span>Todas as Cidades (IBGE)</span>
-                    <ChevronRight className="w-3.5 h-3.5 text-gray-400 group-hover:translate-x-0.5 transition-transform" />
-                  </button>
-                ) : (
-                  <div className="flex items-center gap-1.5">
+                  {selectedIbgeCode === 'all' ? (
                     <button
                       onClick={() => setCityPickerOpen(true)}
-                      className="flex items-center gap-2 px-3.5 py-2 text-xs bg-[#A65B45] text-white rounded-xl font-medium shadow-sm hover:bg-[#A65B45]/90 transition"
-                      title="Alterar Localidade"
+                      className="flex items-center gap-2 px-3.5 py-2 text-xs bg-[#F5EFE6] dark:bg-[#1A2621] text-[#263B32] dark:text-white rounded-xl border border-[#263B32]/20 dark:border-white/20 hover:border-[#A65B45] hover:bg-[#A65B45]/5 transition font-medium shadow-sm group whitespace-nowrap"
+                      title="Abrir Seletor Visual de Cidades & Regiões"
                     >
-                      <MapPin className="w-3.5 h-3.5" />
-                      <span>{cities.find(c => c.ibgeCode === selectedIbgeCode)?.name || 'Cidade'} · {cities.find(c => c.ibgeCode === selectedIbgeCode)?.state}</span>
+                      <MapPin className="w-4 h-4 text-[#A65B45] dark:text-[#E8BFA7] group-hover:scale-110 transition-transform" />
+                      <span>Todas as Cidades (IBGE)</span>
+                      <ChevronRight className="w-3.5 h-3.5 text-gray-400 group-hover:translate-x-0.5 transition-transform" />
                     </button>
-                    <button
-                      onClick={() => setSelectedIbgeCode('all')}
-                      className="p-2 text-xs text-gray-500 hover:text-red-500 hover:bg-red-50 dark:hover:bg-white/10 rounded-lg transition"
-                      title="Remover filtro de localidade"
-                    >
-                      ✕
-                    </button>
-                  </div>
-                )}
+                  ) : (
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        onClick={() => setCityPickerOpen(true)}
+                        className="flex items-center gap-2 px-3.5 py-2 text-xs bg-[#A65B45] text-white rounded-xl font-medium shadow-sm hover:bg-[#A65B45]/90 transition whitespace-nowrap"
+                        title="Alterar Localidade"
+                      >
+                        <MapPin className="w-3.5 h-3.5" />
+                        <span>{cities.find(c => c.ibgeCode === selectedIbgeCode)?.name || 'Cidade'} · {cities.find(c => c.ibgeCode === selectedIbgeCode)?.state}</span>
+                      </button>
+                      <button
+                        onClick={() => setSelectedIbgeCode('all')}
+                        className="p-2 text-xs text-gray-500 hover:text-red-500 hover:bg-red-50 dark:hover:bg-white/10 rounded-lg transition"
+                        title="Remover filtro de localidade"
+                      >
+                        ✕
+                      </button>
+                    </div>
+                  )}
 
-                <div className="flex items-center gap-1.5">
-                  <Globe className="w-4 h-4 text-[#A65B45] dark:text-[#E8BFA7]" />
-                  <select
-                    value={selectedLanguage}
-                    onChange={e => setSelectedLanguage(e.target.value)}
-                    className="px-3 py-2 text-xs bg-[#F5EFE6] dark:bg-[#1A2621] text-[#263B32] dark:text-white rounded-xl border border-[#263B32]/20 dark:border-white/20 font-medium focus:outline-none focus:border-[#A65B45]"
-                  >
-                    <option value="all">Todos os Idiomas</option>
-                    <option value="Português">Português</option>
-                    <option value="Inglês">Inglês</option>
-                    <option value="Espanhol">Espanhol</option>
-                    <option value="Francês">Francês</option>
-                    <option value="Alemão">Alemão</option>
-                  </select>
+                  <LanguageMultiSelect
+                    options={languageOptions}
+                    selectedLanguages={selectedLanguages}
+                    onChangeSelected={setSelectedLanguages}
+                    matchMode={languageMatchMode}
+                    onChangeMatchMode={setLanguageMatchMode}
+                    bilingualOnly={bilingualOnly}
+                    onChangeBilingualOnly={setBilingualOnly}
+                  />
                 </div>
               </div>
+
+              {/* Row 2: Official Category Filter Pills + Quick Online/Offline Availability Filter */}
+              <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pt-2 border-t border-[#263B32]/8 dark:border-white/10">
+                <div className="flex items-center gap-2 overflow-x-auto pb-1 lg:pb-0">
+                  <button
+                    onClick={() => setSelectedDept('all')}
+                    className={`px-3 py-1.5 text-xs font-medium rounded-lg whitespace-nowrap transition ${selectedDept === 'all' ? 'bg-[#A65B45] text-white' : 'bg-[#F5EFE6] dark:bg-[#1A2621] text-[#263B32] dark:text-[#E8BFA7]'}`}
+                  >
+                    Todas as Categorias
+                  </button>
+                  {['conversation', 'social', 'friends', 'family', 'events', 'corporate'].map(dKey => (
+                    <button
+                      key={dKey}
+                      onClick={() => setSelectedDept(dKey)}
+                      className={`px-3 py-1.5 text-xs font-medium rounded-lg whitespace-nowrap transition ${selectedDept === dKey ? 'bg-[#A65B45] text-white' : 'bg-[#F5EFE6] dark:bg-[#1A2621] text-[#263B32] dark:text-[#E8BFA7]'}`}
+                    >
+                      {dKey === 'conversation' ? 'Conversas' : dKey === 'social' ? 'Social' : dKey === 'friends' ? 'Amigos' : dKey === 'family' ? 'Família' : dKey === 'events' ? 'Eventos' : 'Corporativo'}
+                    </button>
+                  ))}
+                </div>
+
+                {/* Quick Online / Offline Status Filter */}
+                <div
+                  className="flex items-center gap-1 bg-[#F5EFE6] dark:bg-[#1A2621] p-1 rounded-xl border border-[#263B32]/15 dark:border-white/15 self-start lg:self-auto shrink-0"
+                  role="group"
+                  aria-label="Filtro rápido de status online ou offline"
+                >
+                  <span className="text-[11px] font-semibold text-[#263B32]/65 dark:text-[#E8BFA7]/75 px-2 whitespace-nowrap">
+                    Atendimento:
+                  </span>
+                  {[
+                    { id: 'all', label: 'Todos' },
+                    { id: 'online', label: 'Online Agora' },
+                    { id: 'offline', label: 'Offline' }
+                  ].map((opt) => {
+                    const source = allCatalogProfessionals.length > 0 ? allCatalogProfessionals : professionals;
+                    const count = opt.id === 'all'
+                      ? source.length
+                      : source.filter((p) => (p.onlineStatus || 'online') === opt.id).length;
+                    const active = selectedOnlineStatus === opt.id;
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => setSelectedOnlineStatus(opt.id as 'all' | 'online' | 'offline')}
+                        className={`px-2.5 py-1.5 rounded-lg text-xs font-medium transition whitespace-nowrap flex items-center gap-1 ${
+                          active
+                            ? opt.id === 'online'
+                              ? 'bg-emerald-600 text-white shadow-xs'
+                              : 'bg-[#435B50] text-white shadow-xs'
+                            : 'text-[#263B32] dark:text-[#E8BFA7] hover:text-[#A65B45] dark:hover:text-white'
+                        }`}
+                      >
+                        <span>{opt.label}</span>
+                        <span className={`text-[10px] tabular-nums ${active ? 'text-white/85' : 'text-gray-400'}`}>
+                          ({count})
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Row 3: Quick Time-of-Day & Age Range Filters */}
+              <div className="pt-3 border-t border-[#263B32]/10 dark:border-white/10 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                <div
+                  className="flex items-center gap-1 bg-[#F5EFE6] dark:bg-[#1A2621] p-1 rounded-xl border border-[#263B32]/15 dark:border-white/15 overflow-x-auto"
+                  role="group"
+                  aria-label="Filtro rápido por período do dia"
+                >
+                  <span className="text-[11px] font-semibold text-[#263B32]/65 dark:text-[#E8BFA7]/75 px-2 whitespace-nowrap">
+                    Período:
+                  </span>
+                  {[
+                    { id: 'all', label: 'Todos', hint: '', icon: Clock },
+                    { id: 'morning', label: 'Manhã', hint: '08h–12h', icon: Sunrise },
+                    { id: 'afternoon', label: 'Tarde', hint: '12h–18h', icon: Sun },
+                    { id: 'evening', label: 'Noite', hint: '18h–22h', icon: Moon }
+                  ].map((opt) => {
+                    const source = allCatalogProfessionals.length > 0 ? allCatalogProfessionals : professionals;
+                    const count = opt.id === 'all'
+                      ? source.length
+                      : source.filter((p) => (p.availablePeriods || ['morning', 'afternoon', 'evening']).includes(opt.id as 'morning' | 'afternoon' | 'evening')).length;
+                    const active = selectedPeriod === opt.id;
+                    const Icon = opt.icon;
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => setSelectedPeriod(opt.id as 'all' | 'morning' | 'afternoon' | 'evening')}
+                        className={`px-2.5 py-1.5 rounded-lg text-xs font-medium transition whitespace-nowrap flex items-center gap-1.5 shrink-0 ${
+                          active
+                            ? 'bg-[#A65B45] text-white shadow-xs'
+                            : 'text-[#263B32] dark:text-[#E8BFA7] hover:text-[#A65B45] dark:hover:text-white'
+                        }`}
+                        title={opt.hint ? `${opt.label} (${opt.hint})` : 'Qualquer período do dia'}
+                      >
+                        <Icon className="w-3.5 h-3.5 shrink-0" />
+                        <span>{opt.label}</span>
+                        <span className={`text-[10px] tabular-nums ${active ? 'text-white/85' : 'text-gray-400'}`}>
+                          ({count})
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div
+                  className="flex items-center gap-1 bg-[#F5EFE6] dark:bg-[#1A2621] p-1 rounded-xl border border-[#263B32]/15 dark:border-white/15 overflow-x-auto"
+                  role="group"
+                  aria-label="Filtro rápido por faixa etária"
+                >
+                  <span className="text-[11px] font-semibold text-[#263B32]/65 dark:text-[#E8BFA7]/75 px-2 whitespace-nowrap">
+                    Faixa Etária:
+                  </span>
+                  {[
+                    { id: 'all', label: 'Todas' },
+                    { id: '20-30', label: '20–30' },
+                    { id: '30-45', label: '30–45' },
+                    { id: '45+', label: '45+ anos' }
+                  ].map((opt) => {
+                    const source = allCatalogProfessionals.length > 0 ? allCatalogProfessionals : professionals;
+                    const count = opt.id === 'all'
+                      ? source.length
+                      : source.filter((p) => {
+                          const age = p.age ?? 32;
+                          if (opt.id === '20-30') return age >= 20 && age <= 30;
+                          if (opt.id === '30-45') return age > 30 && age <= 45;
+                          return age > 45;
+                        }).length;
+                    const active = selectedAgeRange === opt.id;
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => setSelectedAgeRange(opt.id as 'all' | '20-30' | '30-45' | '45+')}
+                        className={`px-2.5 py-1.5 rounded-lg text-xs font-medium transition whitespace-nowrap flex items-center gap-1.5 shrink-0 ${
+                          active
+                            ? 'bg-[#263B32] dark:bg-[#A65B45] text-white shadow-xs'
+                            : 'text-[#263B32] dark:text-[#E8BFA7] hover:text-[#A65B45] dark:hover:text-white'
+                        }`}
+                      >
+                        <span>{opt.label}</span>
+                        <span className={`text-[10px] tabular-nums ${active ? 'text-white/85' : 'text-gray-400'}`}>
+                          ({count})
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Row 4: Thematic Encounter Preference Selector */}
+              <div className="pt-3 border-t border-[#263B32]/10 dark:border-white/10 space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-[11px] font-semibold text-[#263B32]/70 dark:text-[#E8BFA7]/80">
+                    Preferências temáticas de encontro:
+                  </span>
+                  {selectedThemes.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setSelectedThemes([])}
+                      className="text-[11px] font-semibold text-[#A65B45] dark:text-[#E8BFA7] hover:underline flex items-center gap-1 whitespace-nowrap"
+                    >
+                      <X className="w-3 h-3" />
+                      Limpar temas ({selectedThemes.length})
+                    </button>
+                  )}
+                </div>
+                <div
+                  className="flex items-center gap-2 overflow-x-auto pb-0.5"
+                  role="group"
+                  aria-label="Seletor de preferências temáticas de encontro"
+                >
+                  {ENCOUNTER_THEME_OPTIONS.map((theme) => {
+                    const source = allCatalogProfessionals.length > 0 ? allCatalogProfessionals : professionals;
+                    const count = source.filter(
+                      (p) => Array.isArray(p.encounterThemes) && p.encounterThemes.includes(theme.id)
+                    ).length;
+                    const active = selectedThemes.includes(theme.id);
+                    const Icon = theme.icon;
+                    return (
+                      <button
+                        key={theme.id}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() =>
+                          setSelectedThemes((prev) =>
+                            prev.includes(theme.id)
+                              ? prev.filter((id) => id !== theme.id)
+                              : [...prev, theme.id]
+                          )
+                        }
+                        title={theme.fullLabel}
+                        className={`px-3 py-1.5 rounded-xl text-xs font-medium border transition-all whitespace-nowrap shrink-0 flex items-center gap-1.5 ${
+                          active
+                            ? 'bg-[#A65B45] border-[#A65B45] text-white shadow-xs'
+                            : 'bg-[#F5EFE6] dark:bg-[#1A2621] border-[#263B32]/15 dark:border-white/15 text-[#263B32] dark:text-[#E8BFA7] hover:border-[#A65B45]/60 hover:text-[#A65B45] dark:hover:text-white'
+                        }`}
+                      >
+                        <Icon className="w-3.5 h-3.5 shrink-0" />
+                        <span>{theme.label}</span>
+                        <span className={`text-[10px] tabular-nums ${active ? 'text-white/85' : 'text-gray-400'}`}>
+                          ({count})
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Row 5: Geographic Radius Filter (km from user location) */}
+              <div className="pt-3 border-t border-[#263B32]/10 dark:border-white/10 space-y-2.5">
+                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-[11px] font-semibold text-[#263B32]/70 dark:text-[#E8BFA7]/80 flex items-center gap-1.5 whitespace-nowrap">
+                      <Navigation className="w-3.5 h-3.5 text-[#A65B45] dark:text-[#E8BFA7]" />
+                      Raio geográfico (km):
+                    </span>
+                    <button
+                      type="button"
+                      onClick={handleUseCurrentLocation}
+                      disabled={geoLoading}
+                      className={`px-3 py-1.5 rounded-xl text-xs font-semibold border transition flex items-center gap-1.5 whitespace-nowrap disabled:opacity-60 ${
+                        userCoords?.source === 'gps'
+                          ? 'bg-[#263B32] border-[#263B32] text-white dark:bg-[#A65B45] dark:border-[#A65B45]'
+                          : 'bg-[#F5EFE6] dark:bg-[#1A2621] border-[#263B32]/15 dark:border-white/15 text-[#263B32] dark:text-[#E8BFA7] hover:border-[#A65B45]'
+                      }`}
+                    >
+                      {geoLoading ? (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
+                      ) : (
+                        <LocateFixed className="w-3.5 h-3.5 shrink-0" />
+                      )}
+                      {geoLoading ? 'Obtendo localização...' : 'Usar minha localização'}
+                    </button>
+
+                    {userCoords && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setUserCoords(null);
+                          setMaxRadiusKm(0);
+                          setGeoError('');
+                        }}
+                        className="text-[11px] font-semibold text-[#A65B45] dark:text-[#E8BFA7] hover:underline flex items-center gap-1 whitespace-nowrap"
+                      >
+                        <X className="w-3 h-3" />
+                        Limpar ({userCoords.label})
+                      </button>
+                    )}
+                  </div>
+
+                  {/* Quick Reference City Origins */}
+                  <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+                    <span className="text-[10px] font-medium text-[#263B32]/55 dark:text-[#E8BFA7]/60 whitespace-nowrap">
+                      Referência:
+                    </span>
+                    {cities.slice(0, 5).map((city) => {
+                      const active = userCoords?.source === 'city' && userCoords.label === `${city.name}, ${city.state}`;
+                      return (
+                        <button
+                          key={city.id}
+                          type="button"
+                          onClick={() => handleSelectReferenceCity(city)}
+                          className={`px-2 py-1 rounded-lg text-[11px] font-medium border transition whitespace-nowrap shrink-0 ${
+                            active
+                              ? 'bg-[#263B32] border-[#263B32] text-white dark:bg-[#A65B45] dark:border-[#A65B45]'
+                              : 'bg-white/70 dark:bg-[#1A2621] border-[#263B32]/12 dark:border-white/12 text-[#263B32]/80 dark:text-[#E8BFA7]/85 hover:border-[#A65B45]/60'
+                          }`}
+                        >
+                          {city.name}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {geoError && (
+                  <p className="text-[11px] text-amber-800 dark:text-amber-300 bg-amber-50/80 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-700/50 rounded-lg px-3 py-1.5">
+                    {geoError}
+                  </p>
+                )}
+
+                {userCoords && (
+                  <div className="flex flex-col sm:flex-row sm:items-center gap-3 pt-1">
+                    <div
+                      className="flex items-center gap-1 bg-[#F5EFE6] dark:bg-[#1A2621] p-1 rounded-xl border border-[#263B32]/15 dark:border-white/15 overflow-x-auto shrink-0"
+                      role="group"
+                      aria-label="Distância máxima em quilômetros"
+                    >
+                      {[
+                        { value: 0, label: 'Todos' },
+                        { value: 10, label: '10 km' },
+                        { value: 25, label: '25 km' },
+                        { value: 100, label: '100 km' },
+                        { value: 500, label: '500 km' }
+                      ].map((opt) => (
+                        <button
+                          key={opt.value}
+                          type="button"
+                          onClick={() => setMaxRadiusKm(opt.value)}
+                          className={`px-2.5 py-1 rounded-lg text-[11px] font-medium transition whitespace-nowrap tabular-nums ${
+                            maxRadiusKm === opt.value
+                              ? 'bg-[#A65B45] text-white shadow-xs'
+                              : 'text-[#263B32] dark:text-[#E8BFA7] hover:text-[#A65B45] dark:hover:text-white'
+                          }`}
+                        >
+                          {opt.label}
+                        </button>
+                      ))}
+                    </div>
+
+                    <div className="flex-1 flex items-center gap-3 min-w-[180px]">
+                      <input
+                        type="range"
+                        min={5}
+                        max={1500}
+                        step={5}
+                        value={maxRadiusKm === 0 ? 1500 : maxRadiusKm}
+                        onChange={(e) => {
+                          const v = Number(e.target.value);
+                          setMaxRadiusKm(v >= 1500 ? 0 : v);
+                        }}
+                        aria-label="Ajustar raio máximo em quilômetros"
+                        className="w-full accent-[#A65B45] cursor-pointer"
+                      />
+                      <span className="text-xs font-semibold text-[#263B32] dark:text-[#E8BFA7] tabular-nums whitespace-nowrap min-w-[78px] text-right">
+                        {maxRadiusKm === 0 ? 'Sem limite' : `Até ${maxRadiusKm} km`}
+                      </span>
+                    </div>
+                  </div>
+                )}
+              </div>
             </div>
+
+            {(selectedLanguages.length > 0 || bilingualOnly) && (
+              <div className="flex flex-wrap items-center justify-between gap-3 mb-4 px-4 py-2.5 rounded-xl bg-[#435B50]/8 dark:bg-[#435B50]/25 border border-[#435B50]/20 dark:border-white/10 text-xs">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-semibold text-[#435B50] dark:text-[#E8BFA7] flex items-center gap-1.5">
+                    <Globe className="w-3.5 h-3.5" />
+                    Idiomas ({languageMatchMode === 'all' ? 'Fala todos' : 'Qualquer um'}):
+                  </span>
+                  {bilingualOnly && (
+                    <button
+                      type="button"
+                      onClick={() => setBilingualOnly(false)}
+                      className="px-2.5 py-1 rounded-lg bg-[#435B50] text-white font-medium flex items-center gap-1 hover:bg-[#435B50]/85 transition"
+                    >
+                      Bilíngues (2+) <X className="w-3 h-3" />
+                    </button>
+                  )}
+                  {selectedLanguages.map((lang) => (
+                    <button
+                      key={lang}
+                      type="button"
+                      onClick={() => setSelectedLanguages((prev) => prev.filter((l) => l !== lang))}
+                      className="px-2.5 py-1 rounded-lg bg-[#A65B45] text-white font-medium flex items-center gap-1 hover:bg-[#A65B45]/85 transition"
+                    >
+                      {lang} <X className="w-3 h-3" />
+                    </button>
+                  ))}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelectedLanguages([]);
+                    setBilingualOnly(false);
+                  }}
+                  className="text-[11px] font-semibold text-[#A65B45] dark:text-[#E8BFA7] hover:underline whitespace-nowrap"
+                >
+                  Limpar idiomas
+                </button>
+              </div>
+            )}
 
             {/* Secondary Filter: Faixa de Preço Mínima e Máxima (Orçamento) */}
             <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-8 bg-white/70 dark:bg-[#263B32]/70 backdrop-blur-xs p-4 rounded-2xl border border-[#263B32]/10 dark:border-white/10 shadow-xs transition-colors">
@@ -1015,10 +1873,37 @@ export default function App() {
               )}
             </div>
 
-            {filteredProfessionals.length === 0 ? (
+            {compareNotice && (
+              <div className="mb-6 p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/50 border border-amber-300 dark:border-amber-700 text-amber-900 dark:text-amber-200 text-xs font-medium flex items-center justify-between">
+                <span>{compareNotice}</span>
+                <button type="button" onClick={() => setCompareNotice('')} className="text-xs font-bold px-2">✕</button>
+              </div>
+            )}
+
+            {catalogLoading ? (
+              <CatalogSkeletons count={6} />
+            ) : filteredProfessionals.length === 0 ? (
               <div className="text-center py-16 bg-white dark:bg-[#263B32] rounded-2xl border border-[#263B32]/10 dark:border-white/10">
                 <p className="text-lg font-medium text-[#263B32] dark:text-white">Nenhum profissional encontrado para os filtros selecionados.</p>
-                <button onClick={() => { setSelectedDept('all'); setSelectedLanguage('all'); setSelectedIbgeCode('all'); setMinPrice(0); setMaxPrice(500); setSearchQuery(''); }} className="mt-4 px-4 py-2 bg-[#A65B45] text-white text-xs font-medium rounded-lg">
+                <button
+                  onClick={() => {
+                    setSelectedDept('all');
+                    setSelectedGender('all');
+                    setSelectedOnlineStatus('all');
+                    setSelectedPeriod('all');
+                    setSelectedAgeRange('all');
+                    setSelectedThemes([]);
+                    setMaxRadiusKm(0);
+                    setSelectedLanguages([]);
+                    setLanguageMatchMode('all');
+                    setBilingualOnly(false);
+                    setSelectedIbgeCode('all');
+                    setMinPrice(0);
+                    setMaxPrice(500);
+                    setSearchQuery('');
+                  }}
+                  className="mt-4 px-4 py-2 bg-[#A65B45] text-white text-xs font-medium rounded-lg"
+                >
                   Limpar Todos os Filtros
                 </button>
               </div>
@@ -1026,23 +1911,33 @@ export default function App() {
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
                 {filteredProfessionals.map(prof => {
                   const isFav = favorites.includes(prof.id);
+                  const isCompared = compareIds.includes(prof.id);
+                  const fiveStarCount = prof.fiveStarReviews ?? 0;
+                  const isEliteFiveStar = fiveStarCount > 50;
                   return (
                     <div
                       key={prof.id}
-                      className="group bg-white dark:bg-[#263B32] rounded-2xl overflow-hidden border border-[#263B32]/10 dark:border-white/10 shadow-sm hover:shadow-[0_22px_45px_-12px_rgba(166,91,69,0.22)] dark:hover:shadow-[0_22px_45px_-12px_rgba(0,0,0,0.7)] hover:border-[#A65B45]/50 hover:ring-2 hover:ring-[#A65B45]/15 transform hover:-translate-y-2.5 transition-all duration-300 ease-out flex flex-col relative"
+                      className={`group bg-white dark:bg-[#263B32] rounded-2xl border shadow-sm hover:shadow-[0_22px_45px_-12px_rgba(166,91,69,0.22)] dark:hover:shadow-[0_22px_45px_-12px_rgba(0,0,0,0.7)] hover:border-[#A65B45]/50 hover:ring-2 hover:ring-[#A65B45]/15 transform hover:-translate-y-2.5 transition-all duration-300 ease-out flex flex-col relative ${
+                        isEliteFiveStar
+                          ? 'border-amber-400/70 dark:border-amber-500/50 ring-1 ring-amber-300/40 dark:ring-amber-500/20'
+                          : 'border-[#263B32]/10 dark:border-white/10'
+                      }`}
                     >
-                      <button
+                      <FavoriteHeartButton
+                        isFav={isFav}
+                        justFavorited={justFavoritedId === prof.id}
                         onClick={(e) => toggleFavorite(prof.id, e)}
-                        className={`absolute top-3 right-3 z-10 p-2.5 rounded-full backdrop-blur-md shadow-md hover:scale-110 active:scale-95 transition-all ${isFav ? 'bg-[#A65B45] text-white shadow-[#A65B45]/30' : 'bg-white/85 dark:bg-black/65 text-gray-600 dark:text-gray-300 hover:text-[#A65B45]'}`}
-                        title={isFav ? 'Remover dos favoritos' : 'Salvar nos favoritos'}
-                      >
-                        {justFavoritedId === prof.id && (
-                          <span className="absolute inset-0 rounded-full border-2 border-[#A65B45] pointer-events-none heart-ring-burst" />
-                        )}
-                        <Heart className={`w-4 h-4 ${isFav ? 'fill-white' : ''} ${justFavoritedId === prof.id ? 'heart-pop-active' : ''}`} />
-                      </button>
+                      />
 
-                      <div className="relative h-64 bg-gray-200 dark:bg-gray-800 overflow-hidden">
+                      <div
+                        className="relative h-64 bg-gray-200 dark:bg-gray-800 overflow-hidden rounded-t-2xl cursor-pointer"
+                        onClick={async () => {
+                          const res = await fetch(`/api/professionals/${prof.id}`);
+                          const data = await res.json();
+                          setSelectedProfileDetails(data);
+                        }}
+                        title={`Ver perfil completo e selo de verificação de ${prof.name}`}
+                      >
                         <img
                           src={prof.avatar}
                           alt={prof.name}
@@ -1050,10 +1945,20 @@ export default function App() {
                           referrerPolicy="no-referrer"
                         />
                         <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent opacity-60 group-hover:opacity-30 transition-opacity duration-300 pointer-events-none" />
-                        <div className="absolute top-3 left-3 bg-[#263B32]/85 backdrop-blur-md text-white text-xs px-2.5 py-1 rounded-full font-medium shadow-xs">
-                          {prof.badge}
+                        <div className="absolute top-3 left-3">
+                          {isSuperhost(prof) ? (
+                            <SuperhostBadge
+                              responseTimeMinutes={prof.responseTimeMinutes}
+                              responseTime={prof.responseTime}
+                              variant="card"
+                            />
+                          ) : (
+                            <span className="inline-flex bg-[#263B32]/85 backdrop-blur-md text-white text-xs px-2.5 py-1 rounded-full font-medium shadow-xs">
+                              {prof.badge}
+                            </span>
+                          )}
                         </div>
-                        <div className="absolute bottom-3 right-3 bg-white/95 dark:bg-black/85 backdrop-blur-md text-[#263B32] dark:text-white text-xs px-2.5 py-1 rounded-full font-bold flex items-center gap-1 shadow-md">
+                        <div className="absolute bottom-3 right-3 bg-white/95 dark:bg-black/85 backdrop-blur-md text-[#263B32] dark:text-white text-xs px-2.5 py-1 rounded-full font-bold flex items-center gap-1 shadow-md tabular-nums">
                           <Star className="w-3.5 h-3.5 fill-amber-500 text-amber-500" />
                           <span>{prof.rating.toFixed(2)}</span>
                           <span className="text-gray-400 font-normal">({prof.reviewCount})</span>
@@ -1061,11 +1966,37 @@ export default function App() {
                       </div>
 
                       <div className="p-6 flex-1 flex flex-col">
-                        <h3 className="text-lg font-serif font-bold text-[#263B32] dark:text-white group-hover:text-[#A65B45] dark:group-hover:text-[#E8BFA7] transition-colors duration-200 flex items-center gap-1.5">
-                          {prof.name}
-                          {prof.verified && <span title="Verificado"><CheckCircle className="w-4 h-4 text-emerald-600 dark:text-emerald-400" /></span>}
-                        </h3>
+                        <div className="flex items-start justify-between gap-2">
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              const res = await fetch(`/api/professionals/${prof.id}`);
+                              const data = await res.json();
+                              setSelectedProfileDetails(data);
+                            }}
+                            className="text-lg font-serif font-bold text-[#263B32] dark:text-white group-hover:text-[#A65B45] dark:group-hover:text-[#E8BFA7] transition-colors duration-200 text-left hover:underline"
+                          >
+                            {prof.name}
+                          </button>
+                          {prof.verified && (
+                            <VerifiedIdentitySeal variant="compact" internalStaff={prof.internalStaff} />
+                          )}
+                        </div>
                         <p className="text-xs text-[#A65B45] dark:text-[#E8BFA7] font-medium mt-0.5">{prof.departmentLabel}</p>
+                        {isEliteFiveStar && (
+                          <div
+                            className="mt-2.5 px-3 py-1.5 rounded-lg bg-gradient-to-r from-amber-50 via-yellow-50/80 to-amber-50 dark:from-amber-950/60 dark:via-yellow-950/40 dark:to-amber-950/60 border border-amber-300/80 dark:border-amber-500/40 flex items-center justify-between gap-2 text-amber-900 dark:text-amber-200"
+                            title={`${prof.name} possui ${fiveStarCount} avaliações máximas de 5 estrelas`}
+                          >
+                            <span className="flex items-center gap-1.5 text-[11px] font-bold whitespace-nowrap">
+                              <Award className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0" />
+                              Excelência 5 Estrelas
+                            </span>
+                            <span className="text-[11px] font-semibold tabular-nums text-amber-800 dark:text-amber-300 whitespace-nowrap">
+                              {fiveStarCount}+ notas 5★
+                            </span>
+                          </div>
+                        )}
                         <p className="text-sm text-[#263B32]/70 dark:text-[#E8BFA7]/80 mt-3 line-clamp-2">{prof.bio}</p>
 
                         <div className="mt-4 flex flex-wrap gap-1.5">
@@ -1076,33 +2007,107 @@ export default function App() {
                           ))}
                         </div>
 
-                        <div className="mt-4 pt-4 border-t border-gray-100 dark:border-white/10 flex items-center justify-between text-xs text-gray-500 dark:text-gray-400">
-                          <span className="flex items-center gap-1"><MapPin className="w-3.5 h-3.5" /> {prof.location}</span>
-                          <span className="flex items-center gap-1"><Clock className="w-3.5 h-3.5" /> {prof.responseTime}</span>
+                        <div className="mt-4 pt-4 border-t border-gray-100 dark:border-white/10 space-y-1.5 text-xs text-gray-500 dark:text-gray-400">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="flex items-center gap-1 truncate tabular-nums">
+                              <MapPin className="w-3.5 h-3.5 shrink-0" /> {prof.location}
+                              {typeof prof.distanceKm === 'number' && (
+                                <span className="font-semibold text-[#A65B45] dark:text-[#E8BFA7]">
+                                  · {prof.distanceKm.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} km
+                                </span>
+                              )}
+                              {prof.age ? ` · ${prof.age} anos` : ''}
+                            </span>
+                            <span
+                              className={`font-semibold whitespace-nowrap shrink-0 ${
+                                prof.onlineStatus === 'offline'
+                                  ? 'text-gray-400 dark:text-gray-500'
+                                  : 'text-emerald-700 dark:text-emerald-400'
+                              }`}
+                            >
+                              {prof.onlineStatus === 'offline' ? 'Offline · Agendamento' : 'Online · Imediato'}
+                            </span>
+                          </div>
+                          {prof.availablePeriods && prof.availablePeriods.length > 0 && (
+                            <p className="text-[11px] text-[#263B32]/65 dark:text-[#E8BFA7]/70 flex items-center gap-1">
+                              <Clock className="w-3 h-3 shrink-0" />
+                              <span>
+                                Turnos:{' '}
+                                {prof.availablePeriods
+                                  .map((per) =>
+                                    per === 'morning' ? 'Manhã' : per === 'afternoon' ? 'Tarde' : 'Noite'
+                                  )
+                                  .join(' · ')}
+                              </span>
+                            </p>
+                          )}
+                          {prof.encounterThemes && prof.encounterThemes.length > 0 && (
+                            <p className="text-[11px] text-[#A65B45]/90 dark:text-[#E8BFA7]/85 flex items-center gap-1 truncate">
+                              <Coffee className="w-3 h-3 shrink-0" />
+                              <span className="truncate">
+                                {prof.encounterThemes
+                                  .slice(0, 3)
+                                  .map((tid) => ENCOUNTER_THEME_LABEL[tid] || tid)
+                                  .join(' · ')}
+                              </span>
+                            </p>
+                          )}
                         </div>
 
-                        <div className="mt-6 pt-4 border-t border-gray-100 dark:border-white/10 flex items-center justify-between">
-                          <div>
-                            <span className="text-xs text-gray-400 dark:text-gray-400 block">Tarifa horária</span>
-                            <span className="text-base font-bold text-[#263B32] dark:text-white">{formatPrice(prof.hourlyRate)}</span>
-                            {currency !== 'BRL' && (
-                              <span className="block text-[10px] text-gray-400">≈ R$ {prof.hourlyRate},00</span>
-                            )}
-                          </div>
-                          <div className="flex items-center gap-1.5">
+                        <div className="mt-6 pt-4 border-t border-gray-100 dark:border-white/10 space-y-3">
+                          <div className="flex items-center justify-between gap-2">
+                            <div>
+                              <span className="text-xs text-gray-400 dark:text-gray-400 block">Tarifa horária</span>
+                              <span className="text-base font-bold text-[#263B32] dark:text-white tabular-nums">{formatPrice(prof.hourlyRate)}</span>
+                              {currency !== 'BRL' && (
+                                <span className="block text-[10px] text-gray-400 tabular-nums">≈ R$ {prof.hourlyRate},00</span>
+                              )}
+                            </div>
                             <button
+                              type="button"
+                              onClick={(e) => toggleCompare(prof.id, e)}
+                              className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
+                                isCompared
+                                  ? 'bg-[#435B50] text-white border-[#435B50] shadow-xs'
+                                  : 'bg-[#F5EFE6]/80 dark:bg-white/5 text-[#263B32] dark:text-[#E8BFA7] border-[#263B32]/15 dark:border-white/15 hover:border-[#A65B45]'
+                              }`}
+                              title={isCompared ? 'Remover da comparação' : 'Selecionar para comparar (até 3)'}
+                            >
+                              <Scale className="w-3.5 h-3.5" />
+                              {isCompared ? 'Selecionado' : 'Comparar'}
+                            </button>
+                          </div>
+
+                          <div className="flex items-center gap-2">
+                            <button
+                              type="button"
                               onClick={async () => {
                                 const res = await fetch(`/api/professionals/${prof.id}`);
                                 const data = await res.json();
                                 setSelectedProfileDetails(data);
                               }}
-                              className="px-3 py-2 bg-[#435B50]/10 dark:bg-white/10 text-[#435B50] dark:text-white text-xs font-medium rounded-lg hover:bg-[#435B50]/20 transition"
+                              className="p-2.5 bg-[#435B50]/10 dark:bg-white/10 text-[#435B50] dark:text-white rounded-lg hover:bg-[#435B50]/20 transition shrink-0"
+                              title="Estatísticas e avaliações"
+                              aria-label={`Estatísticas de ${prof.name}`}
                             >
-                              Estatísticas
+                              <BarChart2 className="w-4 h-4" />
                             </button>
                             <button
-                              onClick={() => setSelectedProf(prof)}
-                              className="px-4 py-2 bg-[#A65B45] text-white text-xs font-medium rounded-lg hover:bg-[#A65B45]/90 transition shadow-sm"
+                              type="button"
+                              onClick={() => setChatProf(prof)}
+                              className="px-3 py-2.5 bg-[#435B50]/12 dark:bg-[#435B50]/35 text-[#435B50] dark:text-[#E8BFA7] hover:bg-[#435B50] hover:text-white text-xs font-semibold rounded-lg transition whitespace-nowrap flex items-center justify-center gap-1.5"
+                              title="Iniciar conversa prévia antes da reserva"
+                            >
+                              <MessageCircle className="w-3.5 h-3.5" />
+                              Chat rápido
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setBookingError('');
+                                setSelectedProf(prof);
+                              }}
+                              className="flex-1 px-4 py-2.5 bg-[#A65B45] text-white text-xs font-medium rounded-lg hover:bg-[#A65B45]/90 transition shadow-sm whitespace-nowrap"
                             >
                               Reservar
                             </button>
@@ -1118,86 +2123,66 @@ export default function App() {
         )}
 
         {currentTab === 'favorites' && (
-          <div className="max-w-7xl mx-auto px-6 lg:px-16 py-12">
-            <h1 className="text-3xl font-serif font-bold text-[#263B32] dark:text-white">Profissionais Favoritos</h1>
-            <p className="text-sm text-[#263B32]/70 dark:text-[#E8BFA7]/80 mt-1">Sua lista dedicada de acompanhantes e especialistas salvos.</p>
-
-            <div className="mt-8">
-              {favoriteProfessionalsList.length === 0 ? (
-                <div className="bg-white dark:bg-[#263B32] p-12 rounded-2xl text-center border border-[#263B32]/10 dark:border-white/10 space-y-4">
-                  <Heart className="w-12 h-12 text-[#A65B45]/40 mx-auto" />
-                  <p className="text-base font-medium text-[#263B32] dark:text-white">Você ainda não salvou nenhum profissional como favorito.</p>
-                  <button onClick={() => setCurrentTab('catalog')} className="px-4 py-2 bg-[#A65B45] text-white text-xs font-medium rounded-lg">
-                    Explorar Catálogo
-                  </button>
-                </div>
-              ) : (
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-                  {favoriteProfessionalsList.map(prof => (
-                    <div
-                      key={prof.id}
-                      className="group bg-white dark:bg-[#263B32] rounded-2xl overflow-hidden border border-[#263B32]/10 dark:border-white/10 shadow-sm hover:shadow-2xl hover:border-[#A65B45]/40 transform hover:-translate-y-2 transition-all duration-300 ease-out flex flex-col relative"
-                    >
-                      <button
-                        onClick={(e) => toggleFavorite(prof.id, e)}
-                        className="absolute top-3 right-3 z-10 p-2.5 rounded-full bg-[#A65B45] text-white backdrop-blur-md shadow-md hover:scale-105 transition"
-                        title="Remover dos favoritos"
-                      >
-                        {justFavoritedId === prof.id && (
-                          <span className="absolute inset-0 rounded-full border-2 border-[#A65B45] pointer-events-none heart-ring-burst" />
-                        )}
-                        <Heart className={`w-4 h-4 fill-white ${justFavoritedId === prof.id ? 'heart-pop-active' : ''}`} />
-                      </button>
-
-                      <div className="relative h-64 bg-gray-200 dark:bg-gray-800 overflow-hidden">
-                        <img
-                          src={prof.avatar}
-                          alt={prof.name}
-                          className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
-                          referrerPolicy="no-referrer"
-                        />
-                        <div className="absolute top-3 left-3 bg-[#263B32]/80 backdrop-blur-md text-white text-xs px-2.5 py-1 rounded-full font-medium">
-                          {prof.badge}
-                        </div>
-                      </div>
-
-                      <div className="p-6 flex-1 flex flex-col">
-                        <h3 className="text-lg font-serif font-bold text-[#263B32] dark:text-white">{prof.name}</h3>
-                        <p className="text-xs text-[#A65B45] dark:text-[#E8BFA7] font-medium mt-0.5">{prof.departmentLabel}</p>
-                        <p className="text-sm text-[#263B32]/70 dark:text-[#E8BFA7]/80 mt-3 line-clamp-2">{prof.bio}</p>
-                        <div className="mt-6 pt-4 border-t border-gray-100 dark:border-white/10 flex items-center justify-between">
-                          <div>
-                            <span className="text-lg font-bold text-[#263B32] dark:text-white">{formatPrice(prof.hourlyRate)}/h</span>
-                            {currency !== 'BRL' && (
-                              <span className="block text-[10px] text-gray-400">≈ R$ {prof.hourlyRate},00/h</span>
-                            )}
-                          </div>
-                          <button
-                            onClick={() => setSelectedProf(prof)}
-                            className="px-4 py-2 bg-[#A65B45] text-white text-xs font-medium rounded-lg hover:bg-[#A65B45]/90 transition"
-                          >
-                            Reservar
-                          </button>
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          </div>
+          <FavoritesTab
+            favoritesList={favoriteProfessionals}
+            compareIds={compareIds}
+            justFavoritedId={justFavoritedId}
+            currency={currency}
+            formatPrice={formatPrice}
+            onToggleFavorite={toggleFavorite}
+            onClearAllFavorites={handleClearAllFavorites}
+            onSaveNote={handleSaveFavoriteNote}
+            onToggleCompare={toggleCompare}
+            onCompareAllFavorites={handleCompareAllFavorites}
+            onQuickBook={handleQuickBook}
+            onOpenDetails={async (profId) => {
+              const res = await fetch(`/api/professionals/${profId}`);
+              const data = await res.json();
+              setSelectedProfileDetails(data);
+            }}
+            onOpenChat={(prof) => setChatProf(prof)}
+            onExploreCatalog={() => navigateTab('catalog')}
+          />
         )}
 
         {currentTab === 'bookings' && (
           <div className="max-w-5xl mx-auto px-6 lg:px-16 py-12">
-            <h1 className="text-3xl font-serif font-bold text-[#263B32] dark:text-white">Minhas Reservas & Avaliações</h1>
-            <p className="text-sm text-[#263B32]/70 dark:text-[#E8BFA7]/80 mt-1">Acesse suas salas seguras LiveKit e envie avaliações após a conclusão.</p>
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+              <div>
+                <h1 className="text-3xl font-serif font-bold text-[#263B32] dark:text-white">Minhas Reservas & Avaliações</h1>
+                <p className="text-sm text-[#263B32]/70 dark:text-[#E8BFA7]/80 mt-1">Acesse suas salas seguras LiveKit e envie avaliações após a conclusão.</p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setUserModalTab('history');
+                    setUserHistoryOpen(true);
+                  }}
+                  className="px-4 py-2.5 bg-white dark:bg-[#263B32] text-[#263B32] dark:text-[#E8BFA7] border border-[#263B32]/15 dark:border-white/15 hover:border-[#A65B45] rounded-xl text-xs font-semibold transition flex items-center gap-2 whitespace-nowrap"
+                >
+                  <History className="w-4 h-4 text-[#A65B45] dark:text-[#E8BFA7]" />
+                  Histórico de Interações &amp; Chamadas
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setUserModalTab('transactions');
+                    setUserHistoryOpen(true);
+                  }}
+                  className="px-4 py-2.5 bg-[#A65B45] text-white hover:bg-[#A65B45]/90 rounded-xl text-xs font-semibold transition flex items-center gap-2 whitespace-nowrap shadow-xs"
+                >
+                  <FileText className="w-4 h-4 shrink-0" />
+                  Extrato &amp; Recibos PDF
+                </button>
+              </div>
+            </div>
 
             <div className="mt-8 space-y-4">
               {bookings.length === 0 ? (
                 <div className="bg-white dark:bg-[#263B32] p-8 rounded-2xl text-center border border-[#263B32]/10 dark:border-white/10">
                   <p className="text-gray-600 dark:text-gray-300">Nenhuma reserva realizada.</p>
-                  <button onClick={() => setCurrentTab('catalog')} className="mt-4 px-4 py-2 bg-[#A65B45] text-white text-xs font-medium rounded-lg">
+                  <button onClick={() => navigateTab('catalog')} className="mt-4 px-4 py-2 bg-[#A65B45] text-white text-xs font-medium rounded-lg">
                     Explorar Catálogo
                   </button>
                 </div>
@@ -1227,9 +2212,14 @@ export default function App() {
                     <div className="flex flex-col md:items-end gap-3 w-full md:w-auto pt-4 md:pt-0 border-t md:border-t-0 border-gray-100 dark:border-white/10">
                       <div>
                         <span className="text-xs text-gray-400 block md:text-right">Valor total</span>
-                        <span className="text-xl font-bold text-[#263B32] dark:text-white">{formatPrice(b.totalAmount)}</span>
+                        <span className="text-xl font-bold text-[#263B32] dark:text-white tabular-nums">{formatPrice(b.totalAmount)}</span>
+                        {(b.tipAmount ?? 0) > 0 && (
+                          <span className="text-[11px] font-medium text-emerald-700 dark:text-emerald-400 block md:text-right tabular-nums">
+                            Inclui {formatPrice(b.tipAmount || 0)} de gorjeta
+                          </span>
+                        )}
                         {currency !== 'BRL' && (
-                          <span className="text-[10px] text-gray-400 block md:text-right">Base: R$ {b.totalAmount.toFixed(2)}</span>
+                          <span className="text-[10px] text-gray-400 block md:text-right tabular-nums">Base: R$ {b.totalAmount.toFixed(2)}</span>
                         )}
                       </div>
                       <div className="flex items-center gap-2">
@@ -1267,7 +2257,7 @@ export default function App() {
                 <h2 className="text-lg font-serif font-bold">Sala Segura Laços: {activeCallRoom.roomName}</h2>
                 <p className="text-xs text-emerald-400">● Criptografado · Sem Gravação · Token emitido com segurança no backend</p>
               </div>
-              <button onClick={() => setCurrentTab('bookings')} className="px-3 py-1.5 bg-[#A65B45] text-white text-xs font-medium rounded-lg">
+              <button type="button" onClick={leaveLiveKitCall} className="px-3 py-1.5 bg-[#A65B45] hover:bg-[#A65B45]/90 text-white text-xs font-medium rounded-lg transition">
                 Sair da Sala
               </button>
             </div>
@@ -1354,6 +2344,8 @@ export default function App() {
                 <p className="text-sm text-[#263B32]/70 dark:text-[#E8BFA7]/80">Criptografia de ponta a ponta, sigilo absoluto e conformidade total com a Lei Geral de Proteção de Dados.</p>
               </div>
             </div>
+
+            <SafetyFAQ onOpenSupport={() => setSupportOpen(true)} />
           </div>
         )}
 
@@ -2094,6 +3086,7 @@ export default function App() {
             </div>
           </div>
         )}
+        </div>
       </main>
 
       {/* Floating 24/7 Live Support Chat Widget */}
@@ -2108,10 +3101,10 @@ export default function App() {
             <span className="text-xs font-bold tracking-wide">Suporte 24/7</span>
           </button>
         ) : (
-          <div className="bg-white dark:bg-[#1A2621] w-80 sm:w-96 rounded-2xl shadow-2xl border border-[#263B32]/20 dark:border-white/20 flex flex-col h-[480px] overflow-hidden animate-in slide-in-from-bottom-5 duration-200">
+          <div className="bg-white dark:bg-[#1A2621] w-80 sm:w-96 rounded-2xl shadow-2xl border border-[#263B32]/20 dark:border-white/20 flex flex-col h-[480px] overflow-hidden chat-drawer-enter">
             <div className="bg-[#263B32] text-white p-4 flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <div className="w-3 h-3 rounded-full bg-emerald-500 animate-pulse" />
+                <MessageCircle className="w-4 h-4 text-[#E8BFA7] shrink-0" />
                 <div>
                   <h4 className="text-sm font-serif font-bold">Suporte & Moderação Laços</h4>
                   <p className="text-[10px] text-emerald-300">Atendimento 24/7 com Moderadores</p>
@@ -2124,7 +3117,7 @@ export default function App() {
 
             <div className="flex-1 p-4 overflow-y-auto space-y-3 bg-[#F5EFE6]/50 dark:bg-black/20">
               {supportMessages.map((m, idx) => (
-                <div key={idx} className={`flex ${m.sender === 'client' ? 'justify-end' : 'justify-start'}`}>
+                <div key={idx} className={`flex chat-bubble-enter ${m.sender === 'client' ? 'justify-end' : 'justify-start'}`}>
                   <div className={`max-w-[80%] p-3 rounded-xl text-xs space-y-1 ${m.sender === 'client' ? 'bg-[#A65B45] text-white' : 'bg-white dark:bg-white/10 text-[#263B32] dark:text-white border border-[#263B32]/10 dark:border-white/10'}`}>
                     <div className="flex justify-between font-bold text-[10px] opacity-80">
                       <span>{m.sender === 'client' ? 'Você' : 'Beatriz (Moderadora)'}</span>
@@ -2212,8 +3205,9 @@ export default function App() {
       <AnimatedModal
         isOpen={Boolean(selectedProf)}
         onClose={() => setSelectedProf(null)}
-        maxWidthClass="max-w-lg"
-        paddingClass="p-8"
+        maxWidthClass="max-w-2xl"
+        paddingClass="p-6 sm:p-8"
+        transitionPreset="booking"
       >
         {cachedSelectedProf && (
           bookingSuccess ? (
@@ -2225,10 +3219,15 @@ export default function App() {
               <p className="text-sm text-[#263B32]/70 dark:text-gray-300">Redirecionando para suas reservas...</p>
             </div>
           ) : (
-            <form onSubmit={handleCreateBooking} className="space-y-6">
-              <div>
+            <form onSubmit={handleCreateBooking} className="space-y-5 modal-content-stagger">
+              <div className="pr-8">
                 <span className="text-xs font-semibold text-[#A65B45] uppercase tracking-wider">Checkout Seguro Laços</span>
-                <h2 className="text-2xl font-serif font-bold text-[#263B32] dark:text-white mt-1">Reservar com {cachedSelectedProf.name}</h2>
+                <div className="flex items-center gap-2.5 flex-wrap mt-1">
+                  <h2 className="text-2xl font-serif font-bold text-[#263B32] dark:text-white">Reservar com {cachedSelectedProf.name}</h2>
+                  {cachedSelectedProf.verified && (
+                    <VerifiedIdentitySeal variant="compact" internalStaff={cachedSelectedProf.internalStaff} />
+                  )}
+                </div>
                 <p className="text-xs text-[#263B32]/70 dark:text-gray-300 mt-1">
                   {cachedSelectedProf.departmentLabel} · {formatPrice(cachedSelectedProf.hourlyRate)}/hora
                   {currency !== 'BRL' && ` (R$ ${cachedSelectedProf.hourlyRate},00)`}
@@ -2243,30 +3242,7 @@ export default function App() {
               )}
 
               <div className="space-y-4">
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-xs font-medium text-[#263B32] dark:text-white mb-1">Data</label>
-                    <input
-                      type="date"
-                      value={bookingDate}
-                      onChange={e => setBookingDate(e.target.value)}
-                      required
-                      className="w-full px-4 py-2.5 bg-white dark:bg-white/10 text-[#263B32] dark:text-white rounded-xl border border-[#263B32]/20 dark:border-white/20 text-sm focus:outline-none focus:border-[#A65B45]"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-medium text-[#263B32] dark:text-white mb-1">Horário</label>
-                    <input
-                      type="time"
-                      value={bookingTime}
-                      onChange={e => setBookingTime(e.target.value)}
-                      required
-                      className="w-full px-4 py-2.5 bg-white dark:bg-white/10 text-[#263B32] dark:text-white rounded-xl border border-[#263B32]/20 dark:border-white/20 text-sm focus:outline-none focus:border-[#A65B45]"
-                    />
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <label className="block text-xs font-medium text-[#263B32] dark:text-white mb-1">Duração</label>
                     <select
@@ -2293,6 +3269,21 @@ export default function App() {
                     </select>
                   </div>
                 </div>
+
+                {/* Interactive Real-Time Availability Calendar Widget */}
+                <AvailabilityCalendar
+                  professionalId={cachedSelectedProf.id}
+                  professionalName={cachedSelectedProf.name}
+                  selectedDate={bookingDate}
+                  selectedTime={bookingTime}
+                  durationHours={bookingHours}
+                  refreshKey={availabilityRefreshKey}
+                  onSelectDateTime={(date, time) => {
+                    setBookingDate(date);
+                    setBookingTime(time);
+                    setBookingError('');
+                  }}
+                />
 
                 <div>
                   <label className="block text-xs font-medium text-[#263B32] dark:text-white mb-1">Forma de Pagamento (Gateway Sandbox)</label>
@@ -2343,26 +3334,134 @@ export default function App() {
                 )}
               </div>
 
-              <div className="bg-white/80 dark:bg-white/5 p-4 rounded-xl border border-[#263B32]/10 dark:border-white/10 flex items-center justify-between">
-                <div>
-                  <span className="text-sm font-medium text-[#263B32] dark:text-white block">Total com Split:</span>
-                  {currency !== 'BRL' && (
-                    <span className="text-[10px] text-gray-500">Liquidação em BRL: R$ {(cachedSelectedProf.hourlyRate * bookingHours).toFixed(2)}</span>
-                  )}
-                </div>
-                <span className="text-xl font-serif font-bold text-[#A65B45]">
-                  {formatPrice(cachedSelectedProf.hourlyRate * bookingHours)}
-                </span>
-              </div>
+              {/* Optional Tip / Courtesy Bonus Selector */}
+              {(() => {
+                const baseBRL = cachedSelectedProf.hourlyRate * bookingHours;
+                const tipBRL = computeBookingTipBRL(baseBRL);
+                const finalTotalBRL = Number((baseBRL + tipBRL).toFixed(2));
+                const tipOptions: { id: 'none' | 'percent_10' | 'percent_15' | 'percent_20' | 'custom'; label: string; amountBRL?: number }[] = [
+                  { id: 'none', label: 'Sem gorjeta' },
+                  { id: 'percent_10', label: '10%', amountBRL: Number((baseBRL * 0.1).toFixed(2)) },
+                  { id: 'percent_15', label: '15%', amountBRL: Number((baseBRL * 0.15).toFixed(2)) },
+                  { id: 'percent_20', label: '20%', amountBRL: Number((baseBRL * 0.2).toFixed(2)) },
+                  { id: 'custom', label: 'Outro valor' }
+                ];
 
-              <div className="flex gap-4">
-                <button type="button" onClick={() => setSelectedProf(null)} className="flex-1 px-4 py-3 bg-gray-200 dark:bg-white/10 text-[#263B32] dark:text-white text-xs font-medium rounded-xl">
-                  Cancelar
-                </button>
-                <button type="submit" className="flex-1 px-4 py-3 bg-[#A65B45] text-white text-xs font-medium rounded-xl hover:bg-[#A65B45]/90 transition shadow-md">
-                  Confirmar & Pagar
-                </button>
-              </div>
+                return (
+                  <div className="space-y-4">
+                    <div className="p-4 rounded-xl bg-[#F5EFE6]/70 dark:bg-white/5 border border-[#263B32]/10 dark:border-white/10 space-y-3">
+                      <div className="flex items-start justify-between gap-2">
+                        <div>
+                          <label className="text-xs font-semibold text-[#263B32] dark:text-white flex items-center gap-1.5">
+                            <Gift className="w-3.5 h-3.5 text-[#A65B45] dark:text-[#E8BFA7]" />
+                            Gorjeta ou Bônus de Cortesia (Opcional)
+                          </label>
+                          <p className="text-[11px] text-[#263B32]/65 dark:text-[#E8BFA7]/75 mt-0.5">
+                            100% repassado ao profissional, sem taxa de comissão da plataforma.
+                          </p>
+                        </div>
+                        {tipBRL > 0 && (
+                          <span className="text-xs font-bold text-emerald-700 dark:text-emerald-400 whitespace-nowrap tabular-nums">
+                            + {formatPrice(tipBRL)}
+                          </span>
+                        )}
+                      </div>
+
+                      <div
+                        className="grid grid-cols-2 sm:grid-cols-5 gap-1.5"
+                        role="group"
+                        aria-label="Selecionar gorjeta ou bônus de cortesia"
+                      >
+                        {tipOptions.map((opt) => {
+                          const isSelected = bookingTipMode === opt.id;
+                          return (
+                            <button
+                              key={opt.id}
+                              type="button"
+                              onClick={() => setBookingTipMode(opt.id)}
+                              className={`px-2.5 py-2 rounded-lg text-xs font-medium border transition flex flex-col items-center justify-center leading-tight ${
+                                isSelected
+                                  ? 'bg-[#A65B45] text-white border-[#A65B45] shadow-xs'
+                                  : 'bg-white dark:bg-[#1A2621] text-[#263B32] dark:text-[#E8BFA7] border-[#263B32]/15 dark:border-white/15 hover:border-[#A65B45]/60'
+                              }`}
+                            >
+                              <span className="whitespace-nowrap font-semibold">{opt.label}</span>
+                              {opt.amountBRL !== undefined && (
+                                <span className={`text-[10px] mt-0.5 tabular-nums whitespace-nowrap ${isSelected ? 'text-white/90' : 'text-gray-500 dark:text-gray-400'}`}>
+                                  {formatPrice(opt.amountBRL)}
+                                </span>
+                              )}
+                            </button>
+                          );
+                        })}
+                      </div>
+
+                      {bookingTipMode === 'custom' && (
+                        <div className="flex items-center gap-2 pt-1">
+                          <div className="relative flex-1">
+                            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-[#263B32]/60 dark:text-[#E8BFA7]/70">
+                              {CURRENCY_CONFIG[currency].symbol}
+                            </span>
+                            <input
+                              type="number"
+                              min="0"
+                              max="10000"
+                              step="0.01"
+                              inputMode="decimal"
+                              placeholder="Ex: 50,00"
+                              value={bookingCustomTip}
+                              onChange={(e) => setBookingCustomTip(e.target.value)}
+                              className="w-full pl-11 pr-3 py-2 bg-white dark:bg-[#1A2621] text-[#263B32] dark:text-white rounded-lg border border-[#263B32]/20 dark:border-white/20 text-xs tabular-nums focus:outline-none focus:border-[#A65B45]"
+                            />
+                          </div>
+                          {bookingCustomTip && (
+                            <button
+                              type="button"
+                              onClick={() => setBookingCustomTip('')}
+                              className="px-3 py-2 text-xs font-medium text-[#263B32]/70 dark:text-[#E8BFA7]/80 hover:text-[#A65B45] bg-white dark:bg-[#1A2621] border border-[#263B32]/15 dark:border-white/15 rounded-lg"
+                            >
+                              Limpar
+                            </button>
+                          )}
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="bg-white/80 dark:bg-white/5 p-4 rounded-xl border border-[#263B32]/10 dark:border-white/10 space-y-2">
+                      <div className="flex items-center justify-between text-xs text-[#263B32]/75 dark:text-gray-300">
+                        <span>Serviço ({bookingHours}h × {formatPrice(cachedSelectedProf.hourlyRate)})</span>
+                        <span className="tabular-nums font-medium">{formatPrice(baseBRL)}</span>
+                      </div>
+                      {tipBRL > 0 && (
+                        <div className="flex items-center justify-between text-xs text-emerald-700 dark:text-emerald-400">
+                          <span>Gorjeta / Bônus de cortesia (100% profissional)</span>
+                          <span className="tabular-nums font-semibold">+ {formatPrice(tipBRL)}</span>
+                        </div>
+                      )}
+                      <div className="pt-2 border-t border-[#263B32]/10 dark:border-white/10 flex items-center justify-between">
+                        <div>
+                          <span className="text-sm font-medium text-[#263B32] dark:text-white block">Total com Split:</span>
+                          {currency !== 'BRL' && (
+                            <span className="text-[10px] text-gray-500 tabular-nums">Liquidação em BRL: R$ {finalTotalBRL.toFixed(2)}</span>
+                          )}
+                        </div>
+                        <span className="text-xl font-serif font-bold text-[#A65B45] tabular-nums">
+                          {formatPrice(finalTotalBRL)}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="flex gap-4">
+                      <button type="button" onClick={() => setSelectedProf(null)} className="flex-1 px-4 py-3 bg-gray-200 dark:bg-white/10 text-[#263B32] dark:text-white text-xs font-medium rounded-xl">
+                        Cancelar
+                      </button>
+                      <button type="submit" className="flex-1 px-4 py-3 bg-[#A65B45] text-white text-xs font-medium rounded-xl hover:bg-[#A65B45]/90 transition shadow-md">
+                        Confirmar &amp; Pagar
+                      </button>
+                    </div>
+                  </div>
+                );
+              })()}
             </form>
           )
         )}
@@ -2495,20 +3594,30 @@ export default function App() {
         {cachedProfileDetails && (
           <>
             <div className="flex flex-col sm:flex-row gap-6 items-start">
-              <img
-                src={cachedProfileDetails.avatar}
-                alt={cachedProfileDetails.name}
-                className="w-28 h-28 rounded-2xl object-cover shadow-md shrink-0 border-2 border-[#A65B45]"
-                referrerPolicy="no-referrer"
-              />
+              <div className="relative shrink-0">
+                <img
+                  src={cachedProfileDetails.avatar}
+                  alt={cachedProfileDetails.name}
+                  className="w-28 h-28 rounded-2xl object-cover shadow-md border-2 border-[#A65B45]"
+                  referrerPolicy="no-referrer"
+                />
+                {cachedProfileDetails.verified && (
+                  <div className="absolute -bottom-2 -right-2">
+                    <VerifiedIdentitySeal variant="avatar" internalStaff={cachedProfileDetails.internalStaff} />
+                  </div>
+                )}
+              </div>
               <div className="space-y-1 flex-1 pr-8">
                 <div className="flex items-center gap-2 flex-wrap">
-                  <span className="text-xs bg-[#A65B45] text-white px-2.5 py-0.5 rounded-full font-medium">
-                    {cachedProfileDetails.badge}
-                  </span>
-                  {cachedProfileDetails.verified && (
-                    <span className="text-xs bg-emerald-100 text-emerald-800 dark:bg-emerald-900 dark:text-emerald-200 px-2.5 py-0.5 rounded-full flex items-center gap-1">
-                      <CheckCircle className="w-3.5 h-3.5" /> Identidade Verificada
+                  {isSuperhost(cachedProfileDetails) ? (
+                    <SuperhostBadge
+                      responseTimeMinutes={cachedProfileDetails.responseTimeMinutes}
+                      responseTime={cachedProfileDetails.responseTime}
+                      variant="detail"
+                    />
+                  ) : (
+                    <span className="text-xs bg-[#A65B45] text-white px-2.5 py-0.5 rounded-full font-medium">
+                      {cachedProfileDetails.badge}
                     </span>
                   )}
                 </div>
@@ -2523,6 +3632,13 @@ export default function App() {
             </div>
 
             <div className="mt-6 pt-6 border-t border-[#263B32]/10 dark:border-white/10 space-y-6">
+              {cachedProfileDetails.verified && (
+                <VerifiedIdentitySeal
+                  variant="featured"
+                  internalStaff={cachedProfileDetails.internalStaff}
+                />
+              )}
+
               <div>
                 <h4 className="text-xs font-semibold uppercase tracking-wider text-[#263B32]/60 dark:text-[#E8BFA7]/70 mb-2">Sobre o Profissional</h4>
                 <p className="text-sm text-[#263B32]/80 dark:text-gray-200 leading-relaxed">{cachedProfileDetails.bio}</p>
@@ -2585,9 +3701,21 @@ export default function App() {
                     <span className="block text-[10px] text-gray-400">≈ R$ {cachedProfileDetails.hourlyRate},00</span>
                   )}
                 </div>
-                <div className="flex gap-3">
+                <div className="flex flex-wrap gap-2.5">
                   <button onClick={() => setSelectedProfileDetails(null)} className="px-4 py-2.5 bg-gray-200 dark:bg-white/10 text-[#263B32] dark:text-white text-xs font-medium rounded-xl">
                     Fechar
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const p = cachedProfileDetails;
+                      setSelectedProfileDetails(null);
+                      setChatProf(p);
+                    }}
+                    className="px-4 py-2.5 bg-[#435B50] text-white text-xs font-semibold rounded-xl hover:bg-[#435B50]/90 transition flex items-center gap-1.5 whitespace-nowrap"
+                  >
+                    <MessageCircle className="w-3.5 h-3.5" />
+                    Chat prévio
                   </button>
                   <button
                     onClick={() => {
@@ -2595,7 +3723,7 @@ export default function App() {
                       setSelectedProfileDetails(null);
                       setSelectedProf(p);
                     }}
-                    className="px-6 py-2.5 bg-[#A65B45] text-white text-xs font-medium rounded-xl hover:bg-[#A65B45]/90 transition shadow-md"
+                    className="px-6 py-2.5 bg-[#A65B45] text-white text-xs font-medium rounded-xl hover:bg-[#A65B45]/90 transition shadow-md whitespace-nowrap"
                   >
                     Reservar com {cachedProfileDetails.name}
                   </button>
@@ -2759,6 +3887,100 @@ export default function App() {
         </div>
       </AnimatedModal>
 
+      {/* Quick Pre-Booking Chat Modal */}
+      <PreBookingChatModal
+        professional={chatProf}
+        onClose={() => setChatProf(null)}
+        onProceedToBook={(prof) => {
+          const fullProf = allKnownProfessionals.find((p) => p.id === prof.id);
+          setBookingError('');
+          setSelectedProf(fullProf || (prof as Professional));
+        }}
+        formatPrice={formatPrice}
+      />
+
+      {/* User Profile & Interaction/Calls History Modal */}
+      <UserHistoryModal
+        isOpen={userHistoryOpen}
+        onClose={() => setUserHistoryOpen(false)}
+        initialTab={userModalTab}
+        currentUser={currentUser}
+        formatPrice={formatPrice}
+        onOpenChatWithProf={(profId) => {
+          const found = allKnownProfessionals.find((p) => p.id === profId);
+          if (found) setChatProf(found);
+        }}
+        onBookWithProf={(profId) => {
+          const found = allKnownProfessionals.find((p) => p.id === profId);
+          if (found) {
+            setBookingError('');
+            setSelectedProf(found);
+          }
+        }}
+      />
+
+      {/* Floating Comparison Bar (when 1-3 professionals selected) */}
+      {compareIds.length > 0 && (currentTab === 'catalog' || currentTab === 'favorites') && (
+        <div className="fixed bottom-6 left-4 right-4 sm:left-6 sm:right-auto z-40 max-w-xl bg-[#263B32] dark:bg-[#151F1B] text-[#F5EFE6] px-4 py-3 rounded-2xl shadow-2xl border border-white/15 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <div className="flex -space-x-2">
+              {allKnownProfessionals
+                .filter((p) => compareIds.includes(p.id))
+                .map((p) => (
+                  <img
+                    key={p.id}
+                    src={p.avatar}
+                    alt={p.name}
+                    className="w-8 h-8 rounded-full object-cover ring-2 ring-[#263B32]"
+                    referrerPolicy="no-referrer"
+                  />
+                ))}
+            </div>
+            <div className="text-xs">
+              <span className="font-bold block tabular-nums">
+                {compareIds.length} de 3 selecionados
+              </span>
+              <span className="text-[11px] text-[#E8BFA7]">
+                {compareIds.length < 2 ? 'Selecione mais 1 para comparar' : 'Pronto para comparar'}
+              </span>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setCompareIds([])}
+              className="px-2.5 py-1.5 text-xs text-gray-300 hover:text-white transition"
+            >
+              Limpar
+            </button>
+            <button
+              type="button"
+              onClick={() => setCompareModalOpen(true)}
+              className="px-4 py-2 bg-[#A65B45] text-white text-xs font-semibold rounded-xl hover:bg-[#A65B45]/90 transition shadow-sm flex items-center gap-1.5 whitespace-nowrap"
+            >
+              <Scale className="w-3.5 h-3.5" />
+              Comparar ({compareIds.length})
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Side-by-Side Comparison Modal */}
+      <CompareModal
+        isOpen={compareModalOpen}
+        onClose={() => setCompareModalOpen(false)}
+        professionals={allKnownProfessionals.filter((p) => compareIds.includes(p.id))}
+        onRemove={(id) => toggleCompare(id)}
+        onClearAll={() => setCompareIds([])}
+        onSelectToBook={(prof) => {
+          setBookingError('');
+          setSelectedProf(prof);
+        }}
+        formatPrice={formatPrice}
+        currency={currency}
+      />
+
       {/* Footer */}
       <footer className="bg-[#263B32] dark:bg-[#151F1B] text-[#F5EFE6] dark:text-[#E8BFA7] py-12 px-6 lg:px-16 mt-auto transition-colors">
         <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-4 gap-8">
@@ -2780,18 +4002,18 @@ export default function App() {
           <div>
             <h4 className="text-sm font-semibold uppercase tracking-wider text-[#E8BFA7] mb-3">6 Categorias Oficiais</h4>
             <ul className="space-y-2 text-xs text-[#F5EFE6]/80 dark:text-[#E8BFA7]/80">
-              <li><button onClick={() => setCurrentTab('catalog')} className="hover:text-white">Conversas por Áudio/Vídeo</button></li>
-              <li><button onClick={() => setCurrentTab('catalog')} className="hover:text-white">Companhia Social</button></li>
-              <li><button onClick={() => setCurrentTab('catalog')} className="hover:text-white">Amigos para Passeios</button></li>
-              <li><button onClick={() => setCurrentTab('catalog')} className="hover:text-white">Representação Familiar</button></li>
+              <li><button onClick={() => navigateTab('catalog')} className="hover:text-white">Conversas por Áudio/Vídeo</button></li>
+              <li><button onClick={() => navigateTab('catalog')} className="hover:text-white">Companhia Social</button></li>
+              <li><button onClick={() => navigateTab('catalog')} className="hover:text-white">Amigos para Passeios</button></li>
+              <li><button onClick={() => navigateTab('catalog')} className="hover:text-white">Representação Familiar</button></li>
             </ul>
           </div>
           <div>
             <h4 className="text-sm font-semibold uppercase tracking-wider text-[#E8BFA7] mb-3">Governança</h4>
             <ul className="space-y-2 text-xs text-[#F5EFE6]/80 dark:text-[#E8BFA7]/80">
-              <li><button onClick={() => setCurrentTab('safety')} className="hover:text-white">Verificação KYC</button></li>
-              <li><button onClick={() => setCurrentTab('safety')} className="hover:text-white">Conformidade LGPD</button></li>
-              <li><button onClick={() => setCurrentTab('admin')} className="hover:text-white">Painel Enterprise</button></li>
+              <li><button onClick={() => navigateTab('safety')} className="hover:text-white">Verificação KYC</button></li>
+              <li><button onClick={() => navigateTab('safety')} className="hover:text-white">Conformidade LGPD</button></li>
+              <li><button onClick={() => navigateTab('admin')} className="hover:text-white">Painel Enterprise</button></li>
             </ul>
           </div>
           <div>
