@@ -16,6 +16,19 @@
     <meta name="apple-mobile-web-app-title" content="Laços" />
     <link rel="icon" type="image/png" href="/assets/aistudio/_cone_La_os__Abra_o_em_Cores_85c968ad.png" />
     <link rel="apple-touch-icon" href="/assets/aistudio/_cone_La_os__Abra_o_em_Cores_85c968ad.png" />
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem('lacos_theme');
+          var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+          if (saved === 'dark' || (!saved && prefersDark)) {
+            document.documentElement.classList.add('dark');
+          } else {
+            document.documentElement.classList.remove('dark');
+          }
+        } catch (e) {}
+      })();
+    </script>
   </head>
   <body class="bg-[#F5EFE6] text-[#263B32] antialiased">
     <div id="root"></div>

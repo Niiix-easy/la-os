@@ -62,6 +62,7 @@ async function startServer() {
       rating: 4.95,
       reviewCount: 48,
       fiveStarReviews: 45,
+      completedSessions: 84,
       hourlyRate: 150,
       age: 27,
       heightCm: 166,
@@ -77,6 +78,7 @@ async function startServer() {
       availablePeriods: ['afternoon', 'evening'],
       encounterThemes: ['cafe', 'jantar_executivo', 'museu', 'teatro_cultura'],
       languages: ['Português', 'Inglês'],
+      languageProficiency: { Português: 'nativo', Inglês: 'avancado' } as Record<string, string>,
       services: ['Jantares de Negócios', 'Acompanhamento em Teatros', 'Conversas e Passeios'],
       badge: 'Destaque Verificado',
       responseTime: 'Média de 12 min',
@@ -94,6 +96,7 @@ async function startServer() {
       rating: 4.98,
       reviewCount: 62,
       fiveStarReviews: 59,
+      completedSessions: 142,
       hourlyRate: 180,
       age: 56,
       heightCm: 183,
@@ -109,6 +112,7 @@ async function startServer() {
       availablePeriods: ['morning', 'afternoon', 'evening'],
       encounterThemes: ['jantar_executivo', 'cafe', 'eventos_sociais'],
       languages: ['Português', 'Espanhol'],
+      languageProficiency: { Português: 'nativo', Espanhol: 'avancado' } as Record<string, string>,
       services: ['Representação em Eventos', 'Conselhos e Mentoria de Carreira', 'Almoços Familiares'],
       badge: 'Equipe Interna Pro',
       responseTime: 'Média de 5 min',
@@ -126,6 +130,7 @@ async function startServer() {
       rating: 4.92,
       reviewCount: 94,
       fiveStarReviews: 88,
+      completedSessions: 189,
       hourlyRate: 120,
       age: 34,
       heightCm: 162,
@@ -141,6 +146,7 @@ async function startServer() {
       availablePeriods: ['morning', 'afternoon', 'evening'],
       encounterThemes: ['cafe', 'museu', 'caminhada', 'teatro_cultura'],
       languages: ['Português', 'Inglês'],
+      languageProficiency: { Português: 'nativo', Inglês: 'intermediario' } as Record<string, string>,
       services: ['Conversas por Vídeo', 'Sessão de Escuta Ativa', 'Prática de Idiomas'],
       badge: 'Mais Reservada',
       responseTime: 'Média de 8 min',
@@ -158,6 +164,7 @@ async function startServer() {
       rating: 4.88,
       reviewCount: 31,
       fiveStarReviews: 26,
+      completedSessions: 54,
       hourlyRate: 110,
       age: 29,
       heightCm: 180,
@@ -173,6 +180,7 @@ async function startServer() {
       availablePeriods: ['morning', 'afternoon'],
       encounterThemes: ['caminhada', 'museu', 'cafe'],
       languages: ['Português', 'Inglês'],
+      languageProficiency: { Português: 'nativo', Inglês: 'basico' } as Record<string, string>,
       services: ['Parceiro para Trilhas', 'Tour Gastronômico', 'Jogos e Lazer'],
       badge: 'Verificado',
       responseTime: 'Média de 20 min',
@@ -190,6 +198,7 @@ async function startServer() {
       rating: 4.96,
       reviewCount: 55,
       fiveStarReviews: 52,
+      completedSessions: 118,
       hourlyRate: 200,
       age: 38,
       heightCm: 172,
@@ -205,6 +214,7 @@ async function startServer() {
       availablePeriods: ['afternoon', 'evening'],
       encounterThemes: ['jantar_executivo', 'eventos_sociais', 'teatro_cultura', 'museu'],
       languages: ['Português', 'Inglês', 'Francês'],
+      languageProficiency: { Português: 'nativo', Inglês: 'nativo', Francês: 'avancado' } as Record<string, string>,
       services: ['Convidada para Casamentos', 'Eventos Corporativos', 'Coquetéis e Vernissages'],
       badge: 'Equipe Interna Pro',
       responseTime: 'Média de 4 min',
@@ -222,6 +232,7 @@ async function startServer() {
       rating: 4.91,
       reviewCount: 40,
       fiveStarReviews: 35,
+      completedSessions: 76,
       hourlyRate: 160,
       age: 47,
       heightCm: 186,
@@ -237,6 +248,7 @@ async function startServer() {
       availablePeriods: ['morning', 'afternoon'],
       encounterThemes: ['jantar_executivo', 'cafe', 'eventos_sociais'],
       languages: ['Português', 'Inglês', 'Alemão'],
+      languageProficiency: { Português: 'nativo', Inglês: 'avancado', Alemão: 'intermediario' } as Record<string, string>,
       services: ['Networking Profissional', 'Acompanhamento em Feiras', 'Recepção de Clientes'],
       badge: 'Verificado',
       responseTime: 'Média de 15 min',
@@ -631,6 +643,7 @@ async function startServer() {
         rating: 5.0,
         reviewCount: 0,
         fiveStarReviews: 0,
+        completedSessions: 0,
         hourlyRate: Number(hourlyRate) || 150,
         age: Number(req.body.age) || 32,
         heightCm: Number(req.body.heightCm) || 170,
@@ -646,6 +659,7 @@ async function startServer() {
         availablePeriods: ['morning', 'afternoon', 'evening'],
         encounterThemes: ['cafe'],
         languages: ['Português'],
+        languageProficiency: { Português: 'nativo' } as Record<string, string>,
         services: ['Companhia e Conversas'],
         badge: 'Novo Cadastro',
         responseTime: 'Média de 15 min',
@@ -684,7 +698,7 @@ async function startServer() {
   });
 
   apiRouter.get('/professionals', (req, res) => {
-    const { department, search, language, languages, languageMode, bilingualOnly, gender, status, period, ageRange, heightRange, themes, ibgeCode } = req.query;
+    const { department, search, language, languages, languageMode, minFluency, bilingualOnly, gender, status, period, ageRange, heightRange, themes, ibgeCode } = req.query;
     let result = [...professionals];
     if (department && department !== 'all') {
       result = result.filter(p => p.department === department);
@@ -735,6 +749,22 @@ async function startServer() {
       const q = search.toLowerCase();
       result = result.filter(p => p.name.toLowerCase().includes(q) || p.bio.toLowerCase().includes(q) || p.location.toLowerCase().includes(q));
     }
+    const FLUENCY_RANK: Record<string, number> = {
+      basico: 1,
+      intermediario: 2,
+      avancado: 3,
+      nativo: 4
+    };
+    const requestedMinRank =
+      typeof minFluency === 'string' && FLUENCY_RANK[minFluency]
+        ? FLUENCY_RANK[minFluency]
+        : 0;
+    const meetsFluency = (p: any, lang: string) => {
+      if (requestedMinRank === 0) return true;
+      const level = p.languageProficiency?.[lang] || 'intermediario';
+      return (FLUENCY_RANK[level] || 0) >= requestedMinRank;
+    };
+
     if (languages && typeof languages === 'string' && languages.trim() !== '') {
       const requestedLangs = languages
         .split(',')
@@ -742,14 +772,27 @@ async function startServer() {
         .filter(Boolean);
       if (requestedLangs.length > 0) {
         if (languageMode === 'any') {
-          result = result.filter(p => requestedLangs.some(lang => p.languages.includes(lang)));
+          result = result.filter(p =>
+            requestedLangs.some(lang => p.languages.includes(lang) && meetsFluency(p, lang))
+          );
         } else {
-          // Default 'all': professional speaks every selected language (bilingual/multilingual match)
-          result = result.filter(p => requestedLangs.every(lang => p.languages.includes(lang)));
+          // Default 'all': professional speaks every selected language at >= requested fluency
+          result = result.filter(p =>
+            requestedLangs.every(lang => p.languages.includes(lang) && meetsFluency(p, lang))
+          );
         }
       }
     } else if (language && typeof language === 'string' && language !== 'all') {
-      result = result.filter(p => p.languages.includes(language));
+      result = result.filter(p => p.languages.includes(language) && meetsFluency(p, language));
+    } else if (requestedMinRank > 0) {
+      // No specific language picked: check foreign language fluency (or any 2nd language meeting min rank)
+      result = result.filter(p => {
+        const nonNativeOrForeign = p.languages.filter(l => l !== 'Português');
+        if (nonNativeOrForeign.length > 0) {
+          return nonNativeOrForeign.some(lang => meetsFluency(p, lang));
+        }
+        return false;
+      });
     }
     if (bilingualOnly === 'true') {
       result = result.filter(p => p.languages.length >= 2);

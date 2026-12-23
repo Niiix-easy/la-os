@@ -114,12 +114,20 @@ import { AvailabilityCalendar } from './components/AvailabilityCalendar';
 import { CompareModal } from './components/CompareModal';
 import { FavoritesTab, FavoriteProfessional } from './components/FavoritesTab';
 import { CatalogSkeletons } from './components/CatalogSkeletons';
-import { LanguageMultiSelect, LanguageOption } from './components/LanguageMultiSelect';
+import { LanguageMultiSelect, LanguageOption, FluencyLevel, FLUENCY_OPTIONS } from './components/LanguageMultiSelect';
+
+const FLUENCY_LABEL_MAP: Record<string, string> = {
+  basico: 'Básico',
+  intermediario: 'Intermediário',
+  avancado: 'Avançado',
+  nativo: 'Nativo'
+};
 import { CurrencyConverter, CurrencyCode, CURRENCY_CONFIG } from './components/CurrencyConverter';
 import { VerifiedIdentitySeal } from './components/VerifiedIdentitySeal';
 import { PreBookingChatModal, ChatTargetProfessional } from './components/PreBookingChatModal';
 import { UserHistoryModal } from './components/UserHistoryModal';
 import { SuperhostBadge, isSuperhost } from './components/SuperhostBadge';
+import { SuperAnfitriaoBadge, isSuperAnfitriao } from './components/SuperAnfitriaoBadge';
 import { SafetyFAQ } from './components/SafetyFAQ';
 import { MemberTierSeal, MembershipTier } from './components/MemberTierSeal';
 import { FavoriteHeartButton } from './components/FavoriteHeartButton';
@@ -156,6 +164,7 @@ interface Professional {
   rating: number;
   reviewCount: number;
   fiveStarReviews?: number;
+  completedSessions?: number;
   hourlyRate: number;
   bio: string;
   verified: boolean;
@@ -171,6 +180,7 @@ interface Professional {
   availablePeriods?: ('morning' | 'afternoon' | 'evening')[];
   encounterThemes?: string[];
   languages: string[];
+  languageProficiency?: Record<string, 'basico' | 'intermediario' | 'avancado' | 'nativo'>;
   services: string[];
   badge: string;
   responseTime: string;
@@ -219,6 +229,7 @@ export default function App() {
   const [maxRadiusKm, setMaxRadiusKm] = useState<number>(0);
   const [selectedLanguages, setSelectedLanguages] = useState<string[]>([]);
   const [languageMatchMode, setLanguageMatchMode] = useState<'all' | 'any'>('all');
+  const [minFluency, setMinFluency] = useState<FluencyLevel>('all');
   const [bilingualOnly, setBilingualOnly] = useState(false);
   const [selectedIbgeCode, setSelectedIbgeCode] = useState('all');
   const [cities, setCities] = useState<any[]>([]);
@@ -237,7 +248,17 @@ export default function App() {
   const catalogMountedRef = React.useRef(false);
 
   // Theme & Currency State
-  const [isDarkMode, setIsDarkMode] = useState(false);
+  const [isDarkMode, setIsDarkMode] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    try {
+      const saved = localStorage.getItem('lacos_theme');
+      if (saved === 'dark') return true;
+      if (saved === 'light') return false;
+    } catch {
+      // Ignore storage access errors
+    }
+    return window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? false;
+  });
   const [currency, setCurrency] = useState<CurrencyCode>('BRL');
   const [bannerImgError, setBannerImgError] = useState(false);
   const [justFavoritedId, setJustFavoritedId] = useState<string | null>(null);
@@ -390,13 +411,38 @@ export default function App() {
     }
   };
 
-  const toggleDarkMode = () => {
-    setIsDarkMode(!isDarkMode);
-    if (!isDarkMode) {
-      document.documentElement.classList.add('dark');
-    } else {
-      document.documentElement.classList.remove('dark');
+  useEffect(() => {
+    if (typeof document !== 'undefined') {
+      document.documentElement.classList.toggle('dark', isDarkMode);
     }
+  }, [isDarkMode]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return;
+    const mq = window.matchMedia('(prefers-color-scheme: dark)');
+    const handleSystemThemeChange = (e: MediaQueryListEvent) => {
+      try {
+        if (!localStorage.getItem('lacos_theme')) {
+          setIsDarkMode(e.matches);
+        }
+      } catch {
+        setIsDarkMode(e.matches);
+      }
+    };
+    mq.addEventListener('change', handleSystemThemeChange);
+    return () => mq.removeEventListener('change', handleSystemThemeChange);
+  }, []);
+
+  const toggleDarkMode = () => {
+    setIsDarkMode((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem('lacos_theme', next ? 'dark' : 'light');
+      } catch {
+        // Ignore storage errors
+      }
+      return next;
+    });
   };
 
   const navigateTab = (nextTab: typeof currentTab) => {
@@ -423,6 +469,7 @@ export default function App() {
       params.set('languages', selectedLanguages.join(','));
       params.set('languageMode', languageMatchMode);
     }
+    if (minFluency !== 'all') params.set('minFluency', minFluency);
     if (bilingualOnly) params.set('bilingualOnly', 'true');
     if (selectedIbgeCode && selectedIbgeCode !== 'all') params.set('ibgeCode', selectedIbgeCode);
     if (userCoords) {
@@ -577,7 +624,7 @@ export default function App() {
     }, delay);
 
     return () => clearTimeout(timer);
-  }, [selectedDept, selectedGender, selectedOnlineStatus, selectedPeriod, selectedAgeRange, selectedHeightRange, selectedThemes, selectedLanguages, languageMatchMode, bilingualOnly, selectedIbgeCode, userCoords, maxRadiusKm, searchQuery]);
+  }, [selectedDept, selectedGender, selectedOnlineStatus, selectedPeriod, selectedAgeRange, selectedHeightRange, selectedThemes, selectedLanguages, languageMatchMode, minFluency, bilingualOnly, selectedIbgeCode, userCoords, maxRadiusKm, searchQuery]);
 
   const toggleFavorite = async (profId: string, e: React.MouseEvent) => {
     e.stopPropagation();
@@ -608,12 +655,24 @@ export default function App() {
           }, 1450);
           const customStars = getCustomStarShapes();
           confetti({
-            particleCount: 28,
-            spread: 86,
-            startVelocity: 27,
-            scalar: 1.15,
-            ticks: 105,
-            gravity: 0.72,
+            particleCount: 34,
+            spread: 88,
+            startVelocity: 29,
+            scalar: 0.92,
+            ticks: 108,
+            gravity: 0.78,
+            origin: { x: originX, y: originY },
+            colors: ['#FF6B6B', '#F59E0B', '#10B981', '#3B82F6', '#EC4899', '#A65B45', '#FCD34D'],
+            shapes: ['square', 'circle'],
+            disableForReducedMotion: true
+          });
+          confetti({
+            particleCount: 24,
+            spread: 112,
+            startVelocity: 24,
+            scalar: 1.12,
+            ticks: 102,
+            gravity: 0.62,
             drift: 0.1,
             origin: { x: originX, y: originY },
             colors: ['#F59E0B', '#FCD34D', '#A65B45', '#E8BFA7', '#F43F5E'],
@@ -621,27 +680,15 @@ export default function App() {
             disableForReducedMotion: true
           });
           confetti({
-            particleCount: 18,
-            spread: 130,
-            startVelocity: 18,
-            scalar: 0.9,
-            ticks: 88,
-            gravity: 0.52,
-            origin: { x: originX, y: originY },
-            colors: ['#FDE68A', '#F59E0B', '#A65B45', '#435B50'],
-            shapes: customStars,
-            disableForReducedMotion: true
-          });
-          confetti({
             particleCount: 16,
-            spread: 155,
-            startVelocity: 12,
-            gravity: 0.45,
-            scalar: 0.72,
-            ticks: 78,
+            spread: 150,
+            startVelocity: 14,
+            gravity: 0.46,
+            scalar: 0.76,
+            ticks: 84,
             origin: { x: originX, y: originY },
-            colors: ['#F59E0B', '#FDE68A', '#FFFFFF'],
-            shapes: customStars,
+            colors: ['#10B981', '#3B82F6', '#EC4899', '#FDE68A', '#FFFFFF'],
+            shapes: ['circle', ...customStars],
             disableForReducedMotion: true
           });
         }
@@ -1458,6 +1505,8 @@ export default function App() {
                     onChangeMatchMode={setLanguageMatchMode}
                     bilingualOnly={bilingualOnly}
                     onChangeBilingualOnly={setBilingualOnly}
+                    minFluency={minFluency}
+                    onChangeMinFluency={setMinFluency}
                   />
                 </div>
               </div>
@@ -1842,13 +1891,22 @@ export default function App() {
               </div>
             </div>
 
-            {(selectedLanguages.length > 0 || bilingualOnly) && (
+            {(selectedLanguages.length > 0 || bilingualOnly || minFluency !== 'all') && (
               <div className="flex flex-wrap items-center justify-between gap-3 mb-4 px-4 py-2.5 rounded-xl bg-[#435B50]/8 dark:bg-[#435B50]/25 border border-[#435B50]/20 dark:border-white/10 text-xs">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="font-semibold text-[#435B50] dark:text-[#E8BFA7] flex items-center gap-1.5">
                     <Globe className="w-3.5 h-3.5" />
                     Idiomas ({languageMatchMode === 'all' ? 'Fala todos' : 'Qualquer um'}):
                   </span>
+                  {minFluency !== 'all' && (
+                    <button
+                      type="button"
+                      onClick={() => setMinFluency('all')}
+                      className="px-2.5 py-1 rounded-lg bg-[#263B32] dark:bg-[#A65B45] text-white font-medium flex items-center gap-1 hover:opacity-90 transition"
+                    >
+                      Fluência: {FLUENCY_OPTIONS.find((f) => f.id === minFluency)?.label || minFluency} <X className="w-3 h-3" />
+                    </button>
+                  )}
                   {bilingualOnly && (
                     <button
                       type="button"
@@ -1873,6 +1931,7 @@ export default function App() {
                   type="button"
                   onClick={() => {
                     setSelectedLanguages([]);
+                    setMinFluency('all');
                     setBilingualOnly(false);
                   }}
                   className="text-[11px] font-semibold text-[#A65B45] dark:text-[#E8BFA7] hover:underline whitespace-nowrap"
@@ -1975,6 +2034,7 @@ export default function App() {
                     setSelectedThemes([]);
                     setMaxRadiusKm(0);
                     setSelectedLanguages([]);
+                    setMinFluency('all');
                     setLanguageMatchMode('all');
                     setBilingualOnly(false);
                     setSelectedIbgeCode('all');
@@ -2025,18 +2085,25 @@ export default function App() {
                           referrerPolicy="no-referrer"
                         />
                         <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent opacity-60 group-hover:opacity-30 transition-opacity duration-300 pointer-events-none" />
-                        <div className="absolute top-3 left-3">
+                        <div className="absolute top-3 left-3 flex flex-col items-start gap-1.5">
+                          {isSuperAnfitriao(prof) && (
+                            <SuperAnfitriaoBadge
+                              completedSessions={prof.completedSessions}
+                              rating={prof.rating}
+                              variant="card"
+                            />
+                          )}
                           {isSuperhost(prof) ? (
                             <SuperhostBadge
                               responseTimeMinutes={prof.responseTimeMinutes}
                               responseTime={prof.responseTime}
                               variant="card"
                             />
-                          ) : (
+                          ) : !isSuperAnfitriao(prof) ? (
                             <span className="inline-flex bg-[#263B32]/85 backdrop-blur-md text-white text-xs px-2.5 py-1 rounded-full font-medium shadow-xs">
                               {prof.badge}
                             </span>
-                          )}
+                          ) : null}
                         </div>
                         <div className="absolute bottom-3 right-3 bg-white/95 dark:bg-black/85 backdrop-blur-md text-[#263B32] dark:text-white text-xs px-2.5 py-1 rounded-full font-bold flex items-center gap-1 shadow-md tabular-nums">
                           <Star className="w-3.5 h-3.5 fill-amber-500 text-amber-500" />
@@ -2080,11 +2147,18 @@ export default function App() {
                         <p className="text-sm text-[#263B32]/70 dark:text-[#E8BFA7]/80 mt-3 line-clamp-2">{prof.bio}</p>
 
                         <div className="mt-4 flex flex-wrap gap-1.5">
-                          {prof.languages.map((lang, idx) => (
-                            <span key={idx} className="text-[10px] bg-[#E8BFA7]/30 dark:bg-white/10 text-[#263B32] dark:text-white px-2 py-0.5 rounded-md font-medium">
-                              🌐 {lang}
-                            </span>
-                          ))}
+                          {prof.languages.map((lang, idx) => {
+                            const levelKey = prof.languageProficiency?.[lang];
+                            const levelLabel = levelKey ? FLUENCY_LABEL_MAP[levelKey] : '';
+                            return (
+                              <span
+                                key={idx}
+                                className="text-[10px] bg-[#E8BFA7]/30 dark:bg-white/10 text-[#263B32] dark:text-white px-2 py-0.5 rounded-md font-medium"
+                              >
+                                🌐 {lang}{levelLabel ? ` · ${levelLabel}` : ''}
+                              </span>
+                            );
+                          })}
                         </div>
 
                         <div className="mt-4 pt-4 border-t border-gray-100 dark:border-white/10 space-y-1.5 text-xs text-gray-500 dark:text-gray-400">
@@ -2096,8 +2170,6 @@ export default function App() {
                                   · {prof.distanceKm.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} km
                                 </span>
                               )}
-                              {prof.age ? ` · ${prof.age} anos` : ''}
-                              {prof.heightCm ? ` · ${formatHeightM(prof.heightCm)}` : ''}
                             </span>
                             <span
                               className={`font-semibold whitespace-nowrap shrink-0 ${
@@ -2109,6 +2181,19 @@ export default function App() {
                               {prof.onlineStatus === 'offline' ? 'Offline · Agendamento' : 'Online · Imediato'}
                             </span>
                           </div>
+                          {(prof.age || prof.heightCm) && (
+                            <p className="text-[11px] text-[#263B32]/70 dark:text-[#E8BFA7]/80 flex items-center gap-1.5 tabular-nums">
+                              <Ruler className="w-3 h-3 shrink-0 text-[#A65B45] dark:text-[#E8BFA7]" />
+                              <span>
+                                {[
+                                  prof.age ? `${prof.age} anos` : null,
+                                  prof.heightCm ? `Altura: ${formatHeightM(prof.heightCm)}` : null
+                                ]
+                                  .filter(Boolean)
+                                  .join(' · ')}
+                              </span>
+                            </p>
+                          )}
                           {prof.availablePeriods && prof.availablePeriods.length > 0 && (
                             <p className="text-[11px] text-[#263B32]/65 dark:text-[#E8BFA7]/70 flex items-center gap-1">
                               <Clock className="w-3 h-3 shrink-0" />
@@ -3690,24 +3775,40 @@ export default function App() {
               </div>
               <div className="space-y-1 flex-1 pr-8">
                 <div className="flex items-center gap-2 flex-wrap">
+                  {isSuperAnfitriao(cachedProfileDetails) && (
+                    <SuperAnfitriaoBadge
+                      completedSessions={cachedProfileDetails.completedSessions}
+                      rating={cachedProfileDetails.rating}
+                      variant="detail"
+                    />
+                  )}
                   {isSuperhost(cachedProfileDetails) ? (
                     <SuperhostBadge
                       responseTimeMinutes={cachedProfileDetails.responseTimeMinutes}
                       responseTime={cachedProfileDetails.responseTime}
                       variant="detail"
                     />
-                  ) : (
+                  ) : !isSuperAnfitriao(cachedProfileDetails) ? (
                     <span className="text-xs bg-[#A65B45] text-white px-2.5 py-0.5 rounded-full font-medium">
                       {cachedProfileDetails.badge}
                     </span>
-                  )}
+                  ) : null}
                 </div>
                 <h2 className="text-2xl font-serif font-bold text-[#263B32] dark:text-white mt-1">
                   {cachedProfileDetails.name}
                 </h2>
                 <p className="text-xs text-[#A65B45] dark:text-[#E8BFA7] font-semibold">{cachedProfileDetails.departmentLabel}</p>
-                <p className="text-xs text-gray-500 dark:text-gray-400 flex items-center gap-1 mt-1">
-                  <MapPin className="w-3.5 h-3.5" /> {cachedProfileDetails.location}
+                <p className="text-xs text-gray-500 dark:text-gray-400 flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-1 tabular-nums">
+                  <span className="inline-flex items-center gap-1">
+                    <MapPin className="w-3.5 h-3.5 shrink-0" /> {cachedProfileDetails.location}
+                  </span>
+                  {cachedProfileDetails.age && <span>· {cachedProfileDetails.age} anos</span>}
+                  {cachedProfileDetails.heightCm && (
+                    <span className="inline-flex items-center gap-1">
+                      · <Ruler className="w-3 h-3 shrink-0 text-[#A65B45] dark:text-[#E8BFA7]" />
+                      {formatHeightM(cachedProfileDetails.heightCm)}
+                    </span>
+                  )}
                 </p>
               </div>
             </div>

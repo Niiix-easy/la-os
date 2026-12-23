@@ -8,6 +8,16 @@ export interface LanguageOption {
   count?: number;
 }
 
+export type FluencyLevel = 'all' | 'basico' | 'intermediario' | 'avancado' | 'nativo';
+
+export const FLUENCY_OPTIONS: { id: FluencyLevel; label: string; shortLabel: string; hint: string }[] = [
+  { id: 'all', label: 'Qualquer', shortLabel: 'Qualquer', hint: 'Todos os níveis de domínio' },
+  { id: 'basico', label: 'Básico+', shortLabel: 'Bás+', hint: 'Conversação simples ou superior' },
+  { id: 'intermediario', label: 'Intermed.+', shortLabel: 'Int+', hint: 'Intermediário ou superior' },
+  { id: 'avancado', label: 'Avançado+', shortLabel: 'Avanç+', hint: 'Fluente / Avançado ou Nativo' },
+  { id: 'nativo', label: 'Nativo', shortLabel: 'Nativo', hint: 'Domínio nativo do idioma' }
+];
+
 interface LanguageMultiSelectProps {
   options: LanguageOption[];
   selectedLanguages: string[];
@@ -16,6 +26,8 @@ interface LanguageMultiSelectProps {
   onChangeMatchMode: (mode: 'all' | 'any') => void;
   bilingualOnly: boolean;
   onChangeBilingualOnly: (value: boolean) => void;
+  minFluency: FluencyLevel;
+  onChangeMinFluency: (level: FluencyLevel) => void;
 }
 
 export const LanguageMultiSelect: React.FC<LanguageMultiSelectProps> = ({
@@ -25,7 +37,9 @@ export const LanguageMultiSelect: React.FC<LanguageMultiSelectProps> = ({
   matchMode,
   onChangeMatchMode,
   bilingualOnly,
-  onChangeBilingualOnly
+  onChangeBilingualOnly,
+  minFluency,
+  onChangeMinFluency
 }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [langSearch, setLangSearch] = useState('');
@@ -77,23 +91,30 @@ export const LanguageMultiSelect: React.FC<LanguageMultiSelectProps> = ({
     if (e) e.stopPropagation();
     onChangeSelected([]);
     onChangeBilingualOnly(false);
+    onChangeMinFluency('all');
     setLangSearch('');
   };
 
-  const hasActiveFilter = selectedLanguages.length > 0 || bilingualOnly;
+  const hasActiveFilter = selectedLanguages.length > 0 || bilingualOnly || minFluency !== 'all';
 
   const summaryLabel = useMemo(() => {
+    const fluencySuffix =
+      minFluency !== 'all'
+        ? ` · ${FLUENCY_OPTIONS.find((f) => f.id === minFluency)?.label || minFluency}`
+        : '';
     if (selectedLanguages.length === 0) {
-      return bilingualOnly ? 'Bilíngues (2+ idiomas)' : 'Todos os Idiomas';
+      if (bilingualOnly) return `Bilíngues (2+)${fluencySuffix}`;
+      if (minFluency !== 'all') return `Fluência: ${FLUENCY_OPTIONS.find((f) => f.id === minFluency)?.label}`;
+      return 'Todos os Idiomas';
     }
     if (selectedLanguages.length === 1) {
-      return bilingualOnly ? `${selectedLanguages[0]} + Bilíngue` : selectedLanguages[0];
+      return `${bilingualOnly ? `${selectedLanguages[0]} + Bilíngue` : selectedLanguages[0]}${fluencySuffix}`;
     }
     if (selectedLanguages.length === 2) {
-      return `${selectedLanguages[0]} ${matchMode === 'all' ? '+' : 'ou'} ${selectedLanguages[1]}`;
+      return `${selectedLanguages[0]} ${matchMode === 'all' ? '+' : 'ou'} ${selectedLanguages[1]}${fluencySuffix}`;
     }
-    return `${selectedLanguages.length} idiomas (${matchMode === 'all' ? 'Todos' : 'Qualquer'})`;
-  }, [selectedLanguages, bilingualOnly, matchMode]);
+    return `${selectedLanguages.length} idiomas (${matchMode === 'all' ? 'Todos' : 'Qualquer'})${fluencySuffix}`;
+  }, [selectedLanguages, bilingualOnly, matchMode, minFluency]);
 
   return (
     <div ref={containerRef} className="relative">
@@ -184,6 +205,37 @@ export const LanguageMultiSelect: React.FC<LanguageMultiSelectProps> = ({
             >
               Qualquer Selecionado
             </button>
+          </div>
+
+          {/* Minimum Fluency Level Selector */}
+          <div className="space-y-1.5">
+            <span className="text-[11px] font-semibold text-[#263B32]/75 dark:text-[#E8BFA7]/85 block">
+              Nível mínimo de fluência:
+            </span>
+            <div
+              className="grid grid-cols-5 gap-1 p-1 bg-[#F5EFE6] dark:bg-[#15201B] rounded-xl border border-[#263B32]/10 dark:border-white/10"
+              role="group"
+              aria-label="Nível mínimo de fluência nos idiomas"
+            >
+              {FLUENCY_OPTIONS.map((level) => {
+                const active = minFluency === level.id;
+                return (
+                  <button
+                    key={level.id}
+                    type="button"
+                    onClick={() => onChangeMinFluency(level.id)}
+                    title={level.hint}
+                    className={`px-1 py-1.5 rounded-lg text-[10px] font-semibold transition text-center whitespace-nowrap ${
+                      active
+                        ? 'bg-[#435B50] text-white shadow-xs'
+                        : 'text-[#263B32]/75 dark:text-gray-300 hover:text-[#A65B45]'
+                    }`}
+                  >
+                    {level.shortLabel}
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
           {/* Bilingual Quick Toggle & Combos */}
