@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Download, Smartphone } from 'lucide-react';
+import { AnimatedModal } from './AnimatedModal';
 
 export const PWAInstallButton: React.FC = () => {
   const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
@@ -60,37 +61,40 @@ export const PWAInstallButton: React.FC = () => {
         <span>Instalar Laços PWA</span>
       </button>
 
-      {showIOSModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
-          <div className="bg-[#F5EFE6] w-full max-w-sm rounded-2xl p-6 shadow-2xl border border-[#263B32]/10 space-y-4">
-            <div className="flex items-center gap-3">
-              <img
-                src="/assets/aistudio/_cone_La_os__Abra_o_em_Cores_85c968ad.png"
-                alt="Ícone Laços"
-                className="w-12 h-12 rounded-xl object-cover shadow-md"
-                referrerPolicy="no-referrer"
-              />
-              <div>
-                <h3 className="text-base font-serif font-bold text-[#263B32]">Instalar no iPhone / iPad</h3>
-                <p className="text-xs text-[#263B32]/70">Leve o Laços para sua tela inicial</p>
-              </div>
+      <AnimatedModal
+        isOpen={showIOSModal}
+        onClose={() => setShowIOSModal(false)}
+        maxWidthClass="max-w-sm"
+        paddingClass="p-6"
+      >
+        <div className="space-y-4">
+          <div className="flex items-center gap-3">
+            <img
+              src="/assets/aistudio/_cone_La_os__Abra_o_em_Cores_85c968ad.png"
+              alt="Ícone Laços"
+              className="w-12 h-12 rounded-xl object-cover shadow-md"
+              referrerPolicy="no-referrer"
+            />
+            <div>
+              <h3 className="text-base font-serif font-bold text-[#263B32] dark:text-white">Instalar no iPhone / iPad</h3>
+              <p className="text-xs text-[#263B32]/70 dark:text-[#E8BFA7]/80">Leve o Laços para sua tela inicial</p>
             </div>
-
-            <div className="text-xs text-[#263B32]/80 space-y-2 bg-white p-4 rounded-xl border border-[#263B32]/10">
-              <p>1. Toque no botão <strong>Compartilhar</strong> (ícone de seta no Safari).</p>
-              <p>2. Role para baixo e selecione <strong>Adicionar à Tela Inicial</strong>.</p>
-              <p>3. Confirme tocando em <strong>Adicionar</strong>.</p>
-            </div>
-
-            <button
-              onClick={() => setShowIOSModal(false)}
-              className="w-full py-2.5 bg-[#A65B45] text-white text-xs font-medium rounded-xl hover:bg-[#A65B45]/90 transition"
-            >
-              Entendido
-            </button>
           </div>
+
+          <div className="text-xs text-[#263B32]/80 dark:text-gray-200 space-y-2 bg-white dark:bg-white/10 p-4 rounded-xl border border-[#263B32]/10 dark:border-white/10">
+            <p>1. Toque no botão <strong>Compartilhar</strong> (ícone de seta no Safari).</p>
+            <p>2. Role para baixo e selecione <strong>Adicionar à Tela Inicial</strong>.</p>
+            <p>3. Confirme tocando em <strong>Adicionar</strong>.</p>
+          </div>
+
+          <button
+            onClick={() => setShowIOSModal(false)}
+            className="w-full py-2.5 bg-[#A65B45] text-white text-xs font-medium rounded-xl hover:bg-[#A65B45]/90 transition"
+          >
+            Entendido
+          </button>
         </div>
-      )}
+      </AnimatedModal>
     </>
   );
 };
